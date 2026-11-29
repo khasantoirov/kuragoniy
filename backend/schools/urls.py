@@ -1,7 +1,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from . import offers, views
+from . import monthly_report, offers, views
 
 router = DefaultRouter()
 router.register('', views.SchoolViewSet, basename='school')
@@ -22,6 +22,8 @@ urlpatterns = [
     path('years/<int:pk>/', views.AcademicYearView.as_view(), name='schools-year'),
     path('years/<int:pk>/rollover/', views.AcademicYearRolloverView.as_view(), name='schools-year-rollover'),
     path('stats/mine/', views.StatsMineView.as_view(), name='schools-stats-mine'),
+    # Rahbarga oylik hisobot (schools/monthly_report.py)
+    path('monthly-report/', monthly_report.MonthlyReportView.as_view(), name='schools-monthly-report'),
     path('classes/<int:class_id>/teacher/', views.ClassTeacherView.as_view(), name='schools-class-teacher'),
     path('teacher-moves/<int:pk>/undo/', views.TeacherMoveUndoView.as_view(), name='schools-teacher-move-undo'),
     path('stats/overview/', views.StatsOverviewView.as_view(), name='schools-stats-overview'),

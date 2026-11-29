@@ -1303,3 +1303,9 @@ html[data-device="mobile"] .totop { right: calc(var(--frame-l, 0px) + 16px); }
 }
 /* the grid gives the space between its panels (no panel margin on top of it) */
 .setpg .setgrid > .panel { margin-bottom: 0; }
+
+/* Statistika › «PDF hisobot» (features/schools/MonthlyReport.tsx), beside the year */
+.stats-aside { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mrep { display: inline-flex; align-items: center; gap: 6px; }
+.mrep__m { width: auto; min-width: 128px; }
+.mrep .btn svg { width: 15px; height: 15px; }

@@ -1472,6 +1472,23 @@ const ru: Record<string, string> = {
   "Darsingiz kuzatildi": "Ваш урок посетили",
   "O'qituvchi kuzatuvga javob yozdi": "Учитель ответил на наблюдение",
   "Darsingiz kuzatilganda (kuzatuvchiga — o'qituvchi javob yozganda)": "Когда посетили ваш урок (наблюдателю — когда учитель ответил)",
+  // Statistika › PDF hisobot (2026-11-29)
+  "Oylik hisobot (PDF)": "Ежемесячный отчёт (PDF)",
+  "PDF hisobot": "PDF-отчёт",
+  "Bu oy uchun jurnal ma'lumoti yo'q.": "За этот месяц нет данных журнала.",
+  "Hisobotni tayyorlab bo'lmadi": "Не удалось подготовить отчёт",
+  "Yanvar": "Январь",
+  "Fevral": "Февраль",
+  "Mart": "Март",
+  "Aprel": "Апрель",
+  "May": "Май",
+  "Iyun": "Июнь",
+  "Iyul": "Июль",
+  "Avgust": "Август",
+  "Sentabr": "Сентябрь",
+  "Oktabr": "Октябрь",
+  "Noyabr": "Ноябрь",
+  "Dekabr": "Декабрь",
 }
 
 const en: Record<string, string> = {
@@ -2933,6 +2950,23 @@ const en: Record<string, string> = {
   "Darsingiz kuzatildi": "Your lesson was observed",
   "O'qituvchi kuzatuvga javob yozdi": "The teacher answered the observation",
   "Darsingiz kuzatilganda (kuzatuvchiga — o'qituvchi javob yozganda)": "When your lesson is observed (for the observer — when the teacher answers)",
+  // Statistika › PDF hisobot (2026-11-29)
+  "Oylik hisobot (PDF)": "Monthly report (PDF)",
+  "PDF hisobot": "PDF report",
+  "Bu oy uchun jurnal ma'lumoti yo'q.": "No journal data for this month.",
+  "Hisobotni tayyorlab bo'lmadi": "Couldn't prepare the report",
+  "Yanvar": "January",
+  "Fevral": "February",
+  "Mart": "March",
+  "Aprel": "April",
+  "May": "May",
+  "Iyun": "June",
+  "Iyul": "July",
+  "Avgust": "August",
+  "Sentabr": "September",
+  "Oktabr": "October",
+  "Noyabr": "November",
+  "Dekabr": "December",
 }
 
 i18n.addResourceBundle('ru', 'translation', ru, true, false)

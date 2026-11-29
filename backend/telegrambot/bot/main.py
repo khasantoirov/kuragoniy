@@ -17,6 +17,7 @@ from telegrambot.bot import backup_commands, handlers, library, replies, today
 from telegrambot.bot.announcements import watch_announcements
 from telegrambot.bot.dars_reminders import watch_dars_reminders
 from telegrambot.bot.lessons_backup import watch_lessons_backup
+from telegrambot.bot.monthly_report import watch_monthly_report
 from telegrambot.bot.license_reminders import watch_license_reminders
 from telegrambot.bot.translation import watch_translation_jobs
 
@@ -59,6 +60,7 @@ async def run():
         watch_announcements(bot),
         watch_translation_jobs(bot),
         watch_lessons_backup(bot),
+        watch_monthly_report(bot),
         watch_license_reminders(bot),
         watch_dars_reminders(bot),
     )

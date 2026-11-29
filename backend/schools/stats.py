@@ -39,12 +39,17 @@ RAW_KEYS = (
 QUALITY_AVG = 3.5  # a pupil's average from here up is "yaxshi" (4) or "a'lo" (5)
 
 
-def _day_filter(chorak, prefix=''):
-    return Q(**{f'{prefix}chorak': chorak}) if chorak else Q()
+def _day_filter(chorak, prefix='', span=None):
+    """A chorak, and/or `span` — (first day, last day), e.g. one month for
+    the Rahbar's monthly report (schools/monthly_report.py)."""
+    q = Q(**{f'{prefix}chorak': chorak}) if chorak else Q()
+    if span:
+        q &= Q(**{f'{prefix}date__gte': span[0], f'{prefix}date__lte': span[1]})
+    return q
 
 
-def class_raw(classes, chorak=None) -> dict[int, dict]:
-    """Raw, poolable sums per class id."""
+def class_raw(classes, chorak=None, span=None) -> dict[int, dict]:
+    """Raw, poolable sums per class id (`span`: only days inside it)."""
     ids = [c.id for c in classes]
     raw = {i: dict.fromkeys(RAW_KEYS, 0) for i in ids}
     if not ids:
@@ -52,12 +57,12 @@ def class_raw(classes, chorak=None) -> dict[int, dict]:
 
     for r in Student.objects.filter(journal_class_id__in=ids, active=True).values('journal_class').annotate(n=Count('id')):
         raw[r['journal_class']]['students'] = r['n']
-    for r in (ClassDay.objects.filter(Q(journal_class_id__in=ids) & _day_filter(chorak))
+    for r in (ClassDay.objects.filter(Q(journal_class_id__in=ids) & _day_filter(chorak, span=span))
               .values('journal_class').annotate(n=Count('id'))):
         raw[r['journal_class']]['days'] = r['n']
 
     percent = ExpressionWrapper(F('mark') * 100.0 / F('day__journal_class__scale'), output_field=FloatField())
-    marks = (GradeEntry.objects.filter(Q(day__journal_class_id__in=ids, student__active=True) & _day_filter(chorak, 'day__'))
+    marks = (GradeEntry.objects.filter(Q(day__journal_class_id__in=ids, student__active=True) & _day_filter(chorak, 'day__', span))
              .values('day__journal_class').annotate(n=Count('id'), s=Sum('level'), p=Sum(percent)))
     for r in marks:
         row = raw[r['day__journal_class']]
@@ -66,14 +71,14 @@ def class_raw(classes, chorak=None) -> dict[int, dict]:
         row['marks_pct_sum'] += r['p'] or 0
 
     # Sifat: each graded pupil, by the band their average falls in
-    for r in (GradeEntry.objects.filter(Q(day__journal_class_id__in=ids, student__active=True) & _day_filter(chorak, 'day__'))
+    for r in (GradeEntry.objects.filter(Q(day__journal_class_id__in=ids, student__active=True) & _day_filter(chorak, 'day__', span))
               .values('day__journal_class', 'student').annotate(n=Count('id'), s=Sum('level'))):
         row = raw[r['day__journal_class']]
         row['graded'] += 1
         if r['s'] >= QUALITY_AVG * r['n']:
             row['quality'] += 1
 
-    att = (AttendanceEntry.objects.filter(Q(day__journal_class_id__in=ids, student__active=True) & _day_filter(chorak, 'day__'))
+    att = (AttendanceEntry.objects.filter(Q(day__journal_class_id__in=ids, student__active=True) & _day_filter(chorak, 'day__', span))
            .values('day__journal_class', 'status').annotate(n=Count('id')))
     for r in att:
         # 'x' (kirmadi: at school, skipped the lesson) is an unexcused absence.
@@ -125,8 +130,8 @@ def derive(raw: dict) -> dict:
     }
 
 
-def class_rows(classes, chorak=None) -> list[dict]:
-    raw = class_raw(classes, chorak)
+def class_rows(classes, chorak=None, span=None) -> list[dict]:
+    raw = class_raw(classes, chorak, span)
     return [
         {
             'class_id': c.id, 'name': c.name, 'school_text': c.school,
@@ -138,9 +143,9 @@ def class_rows(classes, chorak=None) -> list[dict]:
     ]
 
 
-def grouped(classes, chorak, key, label) -> list[dict]:
+def grouped(classes, chorak, key, label, span=None) -> list[dict]:
     """Pools class figures by `key(class)` (teacher, school, ...)."""
-    raw = class_raw(classes, chorak)
+    raw = class_raw(classes, chorak, span)
     buckets: dict = defaultdict(list)
     names: dict = {}
     class_count: dict = defaultdict(int)

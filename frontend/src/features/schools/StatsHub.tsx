@@ -8,6 +8,7 @@ import { isAdminInView, useAuth } from '@/lib/auth/AuthContext'
 import { useUIStore } from '@/store/uiStore'
 
 import { DirectoryPage } from './DirectoryPage'
+import { MonthlyReportButton } from './MonthlyReport'
 import { YearPicker } from './YearPicker'
 import { SchoolsPage } from './SchoolsPage'
 import { STATS_FILTER_PARAMS, StatsFilterBar, StatsFilterProvider, type StatsField } from './statsFilter'
@@ -53,7 +54,7 @@ export function StatsHub() {
   const fields = open === 'jurnal' && params.get('qism') ? [] : (FIELDS[open] ?? [])
   return (
     <StatsFilterProvider>
-      <PageTabs tabs={tabs} keep={STATS_FILTER_PARAMS} toolbar={<StatsFilterBar fields={fields} />} aside={<YearPicker />} />
+      <PageTabs tabs={tabs} keep={STATS_FILTER_PARAMS} toolbar={<StatsFilterBar fields={fields} />} aside={<span className="stats-aside"><MonthlyReportButton /><YearPicker /></span>} />
     </StatsFilterProvider>
   )
 }

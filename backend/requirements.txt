@@ -62,6 +62,7 @@ pywebpush==2.4.0
 pytest==9.1.1
 pytest-django==4.14.0
 redis==5.0.8
+reportlab==5.1.2
 requests==2.34.2
 service-identity==26.1.0
 sqlparse==0.6.0
