@@ -52,12 +52,27 @@ def _compose_relay_text(sender_name: str, message_text: str) -> str:
     return f"💬 <b>{html.escape(sender_name)}</b> yozdi:\n{html.escape(message_text)}"
 
 
+@sync_to_async
+def _follows_a_pupil(chat_id: int) -> bool:
+    from parents.models import ParentLink
+
+    return ParentLink.objects.filter(chat_id=chat_id, active=True).exists()
+
+
 @router.message(F.text & ~F.text.startswith('/'))
 async def relay_to_admins(message: Message):
     sender, recipients = await _sender_and_recipients(message.chat.id)
 
     if not sender:
-        await message.answer("Hisobingiz ulanmagan. Avval platformada «Telegramni ulash» tugmasini bosing.")
+        if await _follows_a_pupil(message.chat.id):
+            # a parent (parents/): no account here, nobody to relay to
+            await message.answer(
+                "Siz ota-ona sifatida ulangansiz: haftalik hisobot va darsga kelmagan kuni xabar shu yerga keladi. "
+                "Savollar bo'yicha o'qituvchiga murojaat qiling. Boshqa farzandingiz kodini ham yuborishingiz mumkin. "
+                "To'xtatish: /stop", parse_mode=None)
+            return
+        await message.answer("Hisobingiz ulanmagan. Avval platformada «Telegramni ulash» tugmasini bosing.\n\n"
+                             "Ota-onalar: o'qituvchi bergan farzandingiz kodini yuboring.", parse_mode=None)
         return
 
     if not recipients:

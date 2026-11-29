@@ -23,6 +23,7 @@ from accounts import phone_auth
 from accounts.models import TelegramLinkToken, User
 
 from .library import main_menu_keyboard
+from .parents import START_PREFIX as PARENT_PREFIX, link_code
 
 logger = logging.getLogger(__name__)
 router = Router(name="linking")
@@ -134,6 +135,10 @@ async def start_with_uid(message: Message, command):
     if token.startswith(phone_auth.LINK_PREFIX):
         await _start_phone(message, token[len(phone_auth.LINK_PREFIX):])
         return
+    if token.startswith(PARENT_PREFIX):
+        # a parent's slip (parents/): t.me/<bot>?start=p_<code>
+        await link_code(message, token[len(PARENT_PREFIX):])
+        return
     ok = await _link_account(token, message.chat.id, message.from_user.username if message.from_user else None)
     if ok:
         await message.answer("✅ Hisobingiz ulandi. Endi e'lonlarni shu yerda olasiz.", reply_markup=main_menu_keyboard())
@@ -167,15 +172,26 @@ async def start_plain(message: Message):
         return
     await message.answer(
         "Salom! Bu KO'RAGONIY EDU platformasining rasmiy boti.\n\n"
-        "Hisobingizni ulash uchun platformada «Telegramni ulash» tugmasini bosing.",
+        "Hisobingizni ulash uchun platformada «Telegramni ulash» tugmasini bosing.\n\n"
+        "Ota-onalar: o'qituvchi bergan farzandingiz kodini shu yerga yuboring.",
         reply_markup=main_menu_keyboard(),
     )
+
+
+@sync_to_async
+def _stop_parent(chat_id: int) -> int:
+    from parents.services import stop as stop_parent
+
+    return stop_parent(chat_id)
 
 
 @router.message(Command("stop"))
 async def stop(message: Message):
     n = await _unlink_by_chat(message.chat.id)
+    kids = await _stop_parent(message.chat.id)
+    said = []
     if n:
-        await message.answer("Hisobingiz uzildi. E'lonlar endi kelmaydi.")
-    else:
-        await message.answer("Ulangan hisob topilmadi.")
+        said.append("Hisobingiz uzildi. E'lonlar endi kelmaydi.")
+    if kids:
+        said.append("Ota-ona xabarlari to'xtatildi.")
+    await message.answer("\n".join(said) if said else "Ulangan hisob topilmadi.")

@@ -32,6 +32,7 @@ urlpatterns = [
     path('api/staffroom/', include('staffroom.urls')),
     path('api/help/', include('helpdesk.urls')),
     path('api/observations/', include('observations.urls')),
+    path('api/parents/', include('parents.urls')),
     path('api/kits/', include('kits.urls')),
     path('api/achievements/', include('achievements.urls')),
     path('api/feed/', include('feed.urls')),

@@ -1,0 +1,51 @@
+/* Jurnal › Ota-onalar (features/parents) */
+.pcodes { max-width: 980px; }
+.pcodes__class { width: auto; min-width: 180px; }
+.pcodes__steps { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pcodes__steps li { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--rule); font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
+.pcodes__steps b { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--pick); color: #fff; font-size: 12.5px; }
+.pcodes__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.pcodes__head .panel__title { margin: 0; }
+.pcodes__count { font-size: 13px; color: var(--ink-3); }
+.pcodes__list { list-style: none; margin: 0 -8px; padding: 0; }
+.pcodes__row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto 64px auto; align-items: center; gap: 12px; padding: 9px 8px; }
+.pcodes__row + .pcodes__row { border-top: 1px solid var(--rule-2); }
+.pcodes__n { color: var(--ink-3); text-align: right; font-variant-numeric: tabular-nums; }
+.pcodes__name { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pcodes__code { font: 700 14px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .06em;
+  padding: 6px 8px; border-radius: 8px; background: var(--rule-2); color: var(--ink); }
+.pcodes__linked { font-size: 13px; color: var(--ink-3); display: inline-flex; align-items: center; gap: 4px; }
+.pcodes__linked.is-on { color: #0f7d57; font-weight: 600; }
+[data-theme="dark"] .pcodes__linked.is-on { color: #4ade80; }
+.pcodes__linked svg { width: 14px; height: 14px; }
+.pcodes__acts { display: inline-flex; gap: 6px; }
+.pcodes__acts .icon-btn { width: 32px; height: 32px; }
+@media (max-width: 640px) {
+  .pcodes__steps { grid-template-columns: 1fr; }
+  .pcodes__row { grid-template-columns: 22px minmax(0, 1fr) auto; row-gap: 4px; }
+  .pcodes__linked { grid-column: 2; }
+  .pcodes__acts { grid-column: 3; grid-row: 2; justify-self: end; }
+}
+
+/* the slips: only on paper */
+.pslips { display: none; }
+@media print {
+  body.pslips-print * { visibility: hidden !important; }
+  body.pslips-print .pslips, body.pslips-print .pslips * { visibility: visible !important; }
+  body.pslips-print .pslips {
+    display: grid !important; grid-template-columns: repeat(2, 1fr); gap: 6mm;
+    position: absolute; left: 0; top: 0; width: 100%; padding: 8mm; box-sizing: border-box; background: #fff;
+  }
+  .pslip { break-inside: avoid; border: 1px dashed #9ca3af; border-radius: 3mm; padding: 5mm; color: #111; font-family: Roboto, Arial, sans-serif; }
+  .pslip__brand { font-size: 8pt; letter-spacing: .08em; color: #1d4ed8; font-weight: 700; }
+  .pslip__name { font-size: 13pt; font-weight: 700; margin-top: 2mm; }
+  .pslip__line { font-size: 9pt; color: #555; }
+  .pslip__steps { margin: 3mm 0 1mm 5mm; padding: 0; font-size: 9.5pt; }
+  .pslip__code { font: 700 20pt/1.1 ui-monospace, Consolas, monospace; letter-spacing: .12em; text-align: center;
+    padding: 2mm 0; border: 1.5px solid #111; border-radius: 2mm; margin: 1mm 0 3mm; }
+  .pslip__note { font-size: 8.5pt; color: #333; line-height: 1.35; }
+  .pslip__link { font-size: 7.5pt; color: #666; margin-top: 2mm; }
+  @page { margin: 6mm; }
+}

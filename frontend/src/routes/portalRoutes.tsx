@@ -40,6 +40,8 @@ const EquipmentSheetPage = named(() => import('@/features/admin/EquipmentSheetPa
 const ReviewReportsPage = named(() => import('@/features/manage/ManagePages'), 'ReviewReportsPage')
 const MaterialsPage = named(() => import('@/features/manage/MaterialsPage'), 'MaterialsPage')
 const ShopPage = named(() => import('@/features/shop/ShopPage'), 'ShopPage')
+// Ota-onalar (owner, 2026-11-29): Jurnal's tab
+const ParentsPage = named(() => import('@/features/parents/ParentsPage'), 'ParentsPage')
 // Dars kuzatuvi (owner, 2026-11-29)
 const ObservationsPage = named(() => import('@/features/observations/ObservationsPage'), 'ObservationsPage')
 const ObservationForm = named(() => import('@/features/observations/ObservationForm'), 'ObservationForm')
@@ -139,6 +141,7 @@ export function JournalTabs() {
       { key: 'jurnal', label: 'Jurnal', element: <JournalPage /> },
       { key: 'sinflarim', label: 'Sinflarim', element: <MyClassesPage />, show: isTeacherLike(user) },
       { key: 'oquvchilar', label: "O'quvchilar", element: <StudentsPage />, show: isTeacherLike(user) },
+      { key: 'otaonalar', label: 'Ota-onalar', element: <ParentsPage />, show: isTeacherLike(user) },
     ]} aside={<YearPicker />} />
   )
 }

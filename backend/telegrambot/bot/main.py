@@ -13,11 +13,12 @@ from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 
-from telegrambot.bot import backup_commands, handlers, library, replies, today
+from telegrambot.bot import backup_commands, handlers, library, parents, replies, today
 from telegrambot.bot.announcements import watch_announcements
 from telegrambot.bot.dars_reminders import watch_dars_reminders
 from telegrambot.bot.lessons_backup import watch_lessons_backup
 from telegrambot.bot.monthly_report import watch_monthly_report
+from telegrambot.bot.parents_notify import watch_parents
 from telegrambot.bot.license_reminders import watch_license_reminders
 from telegrambot.bot.translation import watch_translation_jobs
 
@@ -51,6 +52,7 @@ async def run():
     dp.include_router(backup_commands.router)
     dp.include_router(library.router)
     dp.include_router(today.router)
+    dp.include_router(parents.router)
     dp.include_router(replies.router)
 
     logger.info("Bot ishga tushmoqda...")
@@ -61,6 +63,7 @@ async def run():
         watch_translation_jobs(bot),
         watch_lessons_backup(bot),
         watch_monthly_report(bot),
+        watch_parents(bot),
         watch_license_reminders(bot),
         watch_dars_reminders(bot),
     )
