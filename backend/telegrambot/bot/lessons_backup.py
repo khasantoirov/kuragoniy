@@ -1,6 +1,7 @@
 """Sends a full lessons+experiments JSON export to every linked
-admin/dev-superuser (not boshliq — this backup is admin-only) once every
-24 hours — a lightweight, always up to date backup of the platform's
+admin/dev-superuser (not boshliq — this backup is admin-only) every day at
+00:00 Tashkent time (owner, 2026-11-29; it used to be "24 hours after the
+last one", which drifted to whenever the bot had restarted) — a lightweight, always up to date backup of the platform's
 actual teaching content (the labor-intensive part to recreate),
 independent of the full-database /backup
 command (backup_commands.py) which is on-demand and admin-triggered only,
@@ -30,24 +31,38 @@ from telegrambot.models import BotMeta
 logger = logging.getLogger(__name__)
 
 META_KEY = 'lessons_backup'
-INTERVAL = timedelta(hours=24)
-CHECK_EVERY_SECONDS = 60 * 60  # poll hourly; cheap, and tolerant of bot restarts
+CHECK_EVERY_SECONDS = 60 * 60  # at least hourly (a retry when nobody was linked yet)
 
 
-def _prepare_if_due_sync():
+def _due(last_at_raw: str | None, now) -> bool:
+    """Once a calendar day (TIME_ZONE, Asia/Tashkent), from 00:00: due when
+    the last one went out before today's midnight. A midnight the bot was
+    down for is caught up as soon as it is back."""
+    if not last_at_raw:
+        return True
+    last = timezone.localtime(datetime.fromisoformat(last_at_raw))
+    return last.date() < timezone.localtime(now).date()
+
+
+def seconds_to_next_check(now=None) -> float:
+    """Until the next midnight (+5 s, so it is surely "tomorrow"), at most
+    an hour."""
+    now = timezone.localtime(now)
+    midnight = (now + timedelta(days=1)).replace(hour=0, minute=0, second=5, microsecond=0)
+    return max(1.0, min(float(CHECK_EVERY_SECONDS), (midnight - now).total_seconds()))
+
+
+def _prepare_if_due_sync(now=None):
     """Returns (json_bytes, filename, [chat_id, ...]) if a backup is due
-    right now, or (None, None, None) if the last one was sent less than
-    INTERVAL ago. A missing BotMeta row (first ever run) counts as due."""
+    right now, or (None, None, None) if today's has gone out already. A
+    missing BotMeta row (first ever run) counts as due."""
     from accounts.models import User
     from lessons.backup import build_lessons_backup
 
     meta, _ = BotMeta.objects.get_or_create(key=META_KEY, defaults={'value': {}})
-    last_at_raw = meta.value.get('at')
-    now = timezone.now()
-    if last_at_raw:
-        last_at = datetime.fromisoformat(last_at_raw)
-        if now - last_at < INTERVAL:
-            return None, None, None
+    now = now or timezone.now()
+    if not _due(meta.value.get('at'), now):
+        return None, None, None
 
     recipients = list(
         User.objects.filter(telegram_linked=True)
@@ -72,7 +87,7 @@ _prepare_if_due = sync_to_async(_prepare_if_due_sync)
 
 
 async def watch_lessons_backup(bot: Bot):
-    logger.info("Lessons backup scheduler started (every %s)", INTERVAL)
+    logger.info("Lessons backup scheduler started (every day at 00:00)")
     while True:
         try:
             payload, filename, recipients = await _prepare_if_due()
@@ -89,4 +104,4 @@ async def watch_lessons_backup(bot: Bot):
                         logger.exception("Failed to send lessons backup to chat %s", chat_id)
         except Exception:
             logger.exception("Lessons backup check failed, will retry next interval")
-        await asyncio.sleep(CHECK_EVERY_SECONDS)
+        await asyncio.sleep(seconds_to_next_check())

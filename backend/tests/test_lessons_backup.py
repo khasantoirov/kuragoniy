@@ -1,4 +1,4 @@
-"""Every 24h the bot sends a lessons+experiments JSON export to every
+"""Every day at 00:00 the bot sends a lessons+experiments JSON export to every
 linked admin/boshliq/dev-superuser — see telegrambot/bot/lessons_backup.py.
 Only the pure DB-query half is tested here (_prepare_if_due_sync); the
 aiogram loop itself just wraps it with bot.send_document() calls.
@@ -38,7 +38,7 @@ def test_first_ever_run_is_due_and_includes_lessons(make_user):
     assert any(row['title'] == 'Zaxira darsi' and row['experiments'][0]['name'] == 'Tajriba' for row in data)
 
 
-def test_not_due_again_within_24_hours(make_user):
+def test_not_due_again_the_same_day(make_user):
     admin = make_user('backup-admin2@example.com', role='admin')
     _link(admin, 222)
     BotMeta.objects.create(key=META_KEY, value={'at': timezone.now().isoformat()})
@@ -48,7 +48,7 @@ def test_not_due_again_within_24_hours(make_user):
     assert recipients is None
 
 
-def test_due_again_after_24_hours(make_user):
+def test_due_again_the_next_day(make_user):
     admin = make_user('backup-admin3@example.com', role='admin')
     _link(admin, 333)
     BotMeta.objects.create(key=META_KEY, value={'at': (timezone.now() - timedelta(hours=25)).isoformat()})
@@ -88,3 +88,23 @@ def test_boshliq_is_not_a_recipient(make_user):
 
     _, _, recipients = _prepare_if_due_sync()
     assert list(recipients) == [777]
+
+
+def test_due_once_a_day_from_midnight(make_user):
+    """Owner, 2026-11-29: every day at 00:00 (Tashkent), not "24 hours
+    after the last one" (that drifted to the bot's restart times)."""
+    from datetime import datetime
+
+    from telegrambot.bot.lessons_backup import _due, seconds_to_next_check
+
+    tz = timezone.get_current_timezone()
+    at = lambda *a: datetime(*a, tzinfo=tz)  # noqa: E731
+    yesterday_late = at(2026, 11, 28, 23, 59).isoformat()
+    assert _due(yesterday_late, at(2026, 11, 29, 0, 0, 5))        # midnight: today's is due
+    today_midnight = at(2026, 11, 29, 0, 0, 5).isoformat()
+    assert not _due(today_midnight, at(2026, 11, 29, 23, 0))      # once a day
+    assert _due(today_midnight, at(2026, 11, 30, 0, 1))
+    assert _due(None, at(2026, 11, 29, 12, 0))                     # first ever run
+
+    assert seconds_to_next_check(at(2026, 11, 29, 23, 50)) == 10 * 60 + 5   # wakes right after midnight
+    assert seconds_to_next_check(at(2026, 11, 29, 12, 0)) == 3600           # otherwise hourly
