@@ -35,6 +35,7 @@ class Kind(models.TextChoices):
     CHAMADON = 'chamadon', 'Kerakli jihozlar'
     LENTA = 'lenta', 'Ustozlar lentasi'
     DARS = 'dars', 'Dars eslatmalari'
+    KUZATUV = 'kuzatuv', 'Dars kuzatuvi'
 
 
 class Notification(models.Model):

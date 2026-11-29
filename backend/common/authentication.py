@@ -35,7 +35,9 @@ STUDENT_ALLOWED_PREFIXES = (
 )
 SELF_SERVICE_PREFIXES = ('/api/auth/', '/api/accounts/me/', '/api/push/', '/api/notifications/',
                          '/api/common/protection-event/', '/api/help/tickets/',
-                         '/api/kits/requests/', '/api/shop/orders/')
+                         '/api/kits/requests/', '/api/shop/orders/',
+                         # Dars kuzatuvi: the Kuzatuvchi observes too (observations/views.py decides)
+                         '/api/observations/')
 PASSWORD_CHANGE_PREFIXES = ('/api/auth/', '/api/accounts/me/')
 
 

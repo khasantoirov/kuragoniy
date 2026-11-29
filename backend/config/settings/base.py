@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     'training',
     'staffroom',
     'helpdesk',
+    'observations',
     'kits',
     'achievements',
     'feed',

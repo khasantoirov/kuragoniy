@@ -3,7 +3,7 @@ import type { User } from '@/lib/api/types'
 import { isAdminInView, isObserver, isOversight, isTeacherLike } from '@/lib/auth/AuthContext'
 import type { ViewMode } from '@/store/uiStore'
 
-type Audience = 'teacher' | 'staff' | 'oversight' | 'admin' | 'buyer'
+type Audience = 'teacher' | 'staff' | 'oversight' | 'admin' | 'buyer' | 'kuzatuv'
 
 interface PortalLink {
   to: string
@@ -19,6 +19,8 @@ const PORTAL_LINKS: PortalLink[] = [
   { to: '/staffroom', label: 'Ustozlar xonasi', sub: "Ertangi darslar, fayllar, mehmon ustoz", icon: 'users', audience: 'teacher' },
   { to: '/assignments', label: 'Vazifalar', sub: 'Darsni sinfga topshirish va natijalar', icon: 'list', audience: 'teacher' },
   { to: '/reports', label: 'Dars hisobotlari', sub: "O'tgan darsni ma'muriyatga topshirish", icon: 'file', audience: 'staff' },
+  // the visits to one's lessons; the administration's own visits (Rahbar, Kuzatuvchi)
+  { to: '/kuzatuv', label: 'Dars kuzatuvi', sub: "Darsni kuzatish, baholash va tavsiyalar", icon: 'eye', audience: 'kuzatuv' },
   { to: '/training', label: 'Malaka oshirish', sub: "Kurslar, modul testlari va sertifikat", icon: 'cap', audience: 'staff' },
   { to: '/achievements', label: 'Reyting va nishonlar', sub: "Oylik faollik reytingi va nishonlar", icon: 'star', audience: 'staff' },
   { to: '/feed', label: 'Ustozlar lentasi', sub: "Hamkasblar bilan tajriba almashish", icon: 'megaphone', audience: 'staff' },
@@ -40,6 +42,8 @@ function allowed(audience: Audience, user: User | null, viewMode: ViewMode) {
       return isObserver(user) || (isOversight(user) && viewMode !== 'teacher')
     case 'admin':
       return isAdminInView(user, viewMode)
+    case 'kuzatuv':
+      return isTeacherLike(user) || isOversight(user)
     case 'buyer':
       return isTeacherLike(user) || isObserver(user) || (isOversight(user) && viewMode !== 'teacher')
   }

@@ -27,6 +27,7 @@ DEFAULTS = {
     Kind.LENTA: {'app': True, 'telegram': False, 'email': False},
     # a daily digest: to Telegram, not piling up in the inbox
     Kind.DARS: {'app': False, 'telegram': True, 'email': False},
+    Kind.KUZATUV: {'app': True, 'telegram': True, 'email': False},
 }
 
 DESCRIPTIONS = {
@@ -48,6 +49,7 @@ DESCRIPTIONS = {
     Kind.CHAMADON: "Jihoz so'rovingizga javob berilganda (ma'muriyatga — yangi so'rov kelganda)",
     Kind.LENTA: "Ustozlar lentasidagi postingizga izoh yozilganda",
     Kind.DARS: "Ertalab bugungi darslaringiz, kechqurun jurnalga yozilmagan darslar (dars kunlari)",
+    Kind.KUZATUV: "Darsingiz kuzatilganda (kuzatuvchiga — o'qituvchi javob yozganda)",
 }
 
 
@@ -66,6 +68,8 @@ def kinds_for(user, fan=None) -> list[str]:
         out += [Kind.DOKON, Kind.JAMOA]
     if not user.is_observer:
         out += [Kind.CHAMADON, Kind.LENTA] if fan != 'fizika' else [Kind.LENTA]
+    if not user.is_school_admin:
+        out.append(Kind.KUZATUV)
     out += [Kind.YORDAM, Kind.TIZIM]
     return out
 

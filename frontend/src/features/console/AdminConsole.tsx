@@ -73,6 +73,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { to: '/manage/equipment', label: 'Jihozlar jadvali', icon: 'flask', fan: 'fizika' },
       { to: '/equipment-sheet', label: "Jihozlar varag'i", icon: 'grid', fan: 'steam' },
       { to: '/reports', label: 'Dars hisobotlari', icon: 'file' },
+      { to: '/kuzatuv', label: 'Dars kuzatuvi', icon: 'eye' },
       { to: '/obuna', label: 'Obunalar', icon: 'calendar' },
       { to: '/shop', label: "Do'kon", icon: 'cards' },
     ],

@@ -49,6 +49,10 @@ const ProfilePage = named(() => import('@/features/settings/ProfilePage'), 'Prof
 const AppearancePage = named(() => import('@/features/settings/AppearancePage'), 'AppearancePage')
 const NotificationSettingsPage = named(() => import('@/features/settings/NotificationSettingsPage'), 'NotificationSettingsPage')
 const IntegrationsPage = named(() => import('@/features/settings/IntegrationsPage'), 'IntegrationsPage')
+// Dars kuzatuvi (owner, 2026-11-29)
+const ObservationsPage = named(() => import('@/features/observations/ObservationsPage'), 'ObservationsPage')
+const ObservationForm = named(() => import('@/features/observations/ObservationForm'), 'ObservationForm')
+const ObservationDetail = named(() => import('@/features/observations/ObservationDetail'), 'ObservationDetail')
 
 function RequirePanel({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()
@@ -72,6 +76,10 @@ const panelPages: RouteObject[] = [
   { path: '/manage/equipment', element: <RequireFan fan="fizika">{mod(['equipment'], <EquipmentTabs />)}</RequireFan> },
   { path: '/equipment-sheet', element: <RequireAdmin>{mod(['equipment'], <EquipmentSheetPage />)}</RequireAdmin> },
   { path: '/reports', element: mod(['reports'], <ReportsTabs />) },
+  { path: '/kuzatuv', element: page(<ObservationsPage />) },
+  { path: '/kuzatuv/yangi', element: page(<ObservationForm />) },
+  { path: '/kuzatuv/:id', element: page(<ObservationDetail />) },
+  { path: '/kuzatuv/:id/tahrir', element: page(<ObservationForm />) },
   { path: '/obuna', element: <RequireShop>{page(<SubscriptionsPage />)}</RequireShop> },
   { path: '/shop', element: <RequireShop>{mod(['shop'], <ShopTabs />)}</RequireShop> },
   { path: '/lessons', element: page(<LessonsTabs />) },

@@ -40,6 +40,10 @@ const EquipmentSheetPage = named(() => import('@/features/admin/EquipmentSheetPa
 const ReviewReportsPage = named(() => import('@/features/manage/ManagePages'), 'ReviewReportsPage')
 const MaterialsPage = named(() => import('@/features/manage/MaterialsPage'), 'MaterialsPage')
 const ShopPage = named(() => import('@/features/shop/ShopPage'), 'ShopPage')
+// Dars kuzatuvi (owner, 2026-11-29)
+const ObservationsPage = named(() => import('@/features/observations/ObservationsPage'), 'ObservationsPage')
+const ObservationForm = named(() => import('@/features/observations/ObservationForm'), 'ObservationForm')
+const ObservationDetail = named(() => import('@/features/observations/ObservationDetail'), 'ObservationDetail')
 const OrdersPage = named(() => import('@/features/shop/OrdersPage'), 'OrdersPage')
 const ShopAdminPage = named(() => import('@/features/shop/ShopAdminPage'), 'ShopAdminPage')
 const SchoolDetailPage = named(() => import('@/features/schools/SchoolDetailPage'), 'SchoolDetailPage')
@@ -173,6 +177,10 @@ export const staffPortalRoutes: RouteObject[] = [
   { path: '/assignments', element: teacher(<RequireModule keys={['assignments', 'games']}><AssignmentsTabs /></RequireModule>) },
   { path: '/assignments/:id', element: <RequireModule keys={['assignments']}><Lazy><AssignmentResultsPage /></Lazy></RequireModule> },
   { path: '/reports', element: staff(<RequireModule keys={['reports']}><ReportsTabs /></RequireModule>) },
+  { path: '/kuzatuv', element: staff(<ObservationsPage />) },
+  { path: '/kuzatuv/yangi', element: staff(<ObservationForm />) },
+  { path: '/kuzatuv/:id', element: staff(<ObservationDetail />) },
+  { path: '/kuzatuv/:id/tahrir', element: staff(<ObservationForm />) },
   { path: '/readiness', element: <MovedTo to="/lessons" bolim="tayyorgarlik" /> },
   { path: '/results', element: <MovedTo to="/statistics" bolim="onlayn" /> },
   { path: '/class-stats', element: <MovedTo to="/journal" bolim="sinflarim" /> },

@@ -52,7 +52,7 @@ export function panelUrl(bolim?: string | null): string {
  *  they send it as X-Fan. The Boshqaruv sections see both fans at once. */
 const PANEL_FAN_PATHS = ['/monitoring', '/statistics', '/timetable', '/manage', '/equipment-sheet', '/reports', '/obuna',
   '/shop', '/lessons', '/kits', '/library', '/qollanmalar', '/training', '/guide', '/help', '/mehmon', '/feed',
-  '/achievements', '/notifications', '/journal', '/korinish']
+  '/achievements', '/notifications', '/journal', '/korinish', '/kuzatuv']
 
 export function panelSendsFan(pathname: string): boolean {
   return PANEL_FAN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))
@@ -71,6 +71,8 @@ export function panelLinkFor(url: string | null | undefined): string | null {
   const panelOnly = path.startsWith('/manage/') || path === '/statistics' || path === '/obuna'
     || (path === '/help' && has('bolim', 'murojaatlar')) || (path === '/shop' && has('bolim', 'sotuv'))
     || (path === '/reports' && has('bolim', 'baholash')) || (path === '/lessons' && has('sub', 'sorovlar'))
+    // an answer to one's visit: the observer's side is the panel's (Dars kuzatuvi)
+    || (path.startsWith('/kuzatuv') && has('rol', 'kuzatuvchi'))
   return panelOnly ? `${ADMIN_ORIGIN}${url}` : null
 }
 

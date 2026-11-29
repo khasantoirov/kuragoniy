@@ -21,7 +21,7 @@ export interface EduminNavItem {
  *  yangi marshrut yo'qolib qolmasligi uchun Ma'muriyat bo'limiga tushadi. */
 const GROUPS: { title: string; paths: string[]; rest?: boolean; cls?: string; key?: string }[] = [
   { title: 'Asosiy', paths: ['/', '/my-school'] },
-  { title: "O'quv jarayoni", paths: ['/lessons', '/journal', '/timetable', '/assignments', '/reports', '/achievements', '/feed', '/library', '/lab'] },
+  { title: "O'quv jarayoni", paths: ['/lessons', '/journal', '/timetable', '/assignments', '/reports', '/kuzatuv', '/achievements', '/feed', '/library', '/lab'] },
   // the owner's mock-ups: preparation and subscriptions as a group of their own
   { title: 'Tayyorgarlik va obuna', paths: ['/staffroom', '/training', '/obuna', '/shop'] },
   { title: "Ma'muriyat", paths: ['/statistics', '/manage/schools', '/manage/equipment', '/equipment-sheet', '/guide'], rest: true },
