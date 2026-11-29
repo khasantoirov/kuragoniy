@@ -148,6 +148,9 @@ interface BulkMarksInput {
 export function useBulkMarks(classId: number) {
   const queryClient = useQueryClient()
   return useMutation({
+    // fail at once without a connection (not wait paused): the day page
+    // then keeps the save for later (offlineQueue.ts)
+    networkMode: 'always',
     mutationFn: async (data: BulkMarksInput) =>
       (await api.post<Grid>(`/journal/classes/${classId}/bulk-marks/`, data)).data,
     onSuccess: (data) => {

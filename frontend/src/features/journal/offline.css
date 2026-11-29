@@ -1,0 +1,26 @@
+/* Internetsiz jurnal: what waits to be sent (JournalSync) */
+.jsync {
+  position: fixed; left: 16px; bottom: 16px; z-index: 60; display: flex; flex-direction: column; gap: 8px;
+  max-width: min(420px, calc(100vw - 32px));
+}
+.jsync__row {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px;
+  background: var(--surface); border: 1px solid color-mix(in srgb, var(--pick) 35%, var(--rule));
+  box-shadow: 0 8px 24px rgba(16, 24, 40, .14);
+}
+.jsync.is-offline .jsync__row:not(.jsync__row--bad) { border-color: rgba(234, 179, 8, .6); }
+.jsync__row--bad { border-color: rgba(240, 68, 56, .5); }
+.jsync__ic { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 10px;
+  background: color-mix(in srgb, var(--pick) 12%, transparent); color: var(--pick); }
+.jsync.is-offline .jsync__ic { background: rgba(234, 179, 8, .16); color: #a16207; }
+.jsync__row--bad .jsync__ic { background: rgba(240, 68, 56, .12); color: #b42318; }
+.jsync__ic svg { width: 17px; height: 17px; }
+.jsync__txt { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; font-size: 13.5px; }
+.jsync__txt small { font-size: 12px; color: var(--ink-3); }
+@media (max-width: 760px) {
+  /* above the phone's bottom bar */
+  .jsync { left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); max-width: none; }
+}
+
+/* the day page: this day waits for the connection */
+.dsave__queued { color: #a16207; font-weight: 600; }

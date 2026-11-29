@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -8,6 +9,7 @@ import { Skeleton } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import { GuideLink } from '@/features/guide/GuideLink'
 import { IC } from '@/icons'
+import { useAuth } from '@/lib/auth/AuthContext'
 import { record } from '@/lib/history'
 
 import { useYears } from '@/features/schools/api'
@@ -20,6 +22,8 @@ import { DAY_ATT, dayTitle } from './grades'
 import { asScale, levelOf, markLabel, marksOf } from './scales'
 import { GrantDayModal } from './GrantDayModal'
 import { canEditDay, isPending, localToday } from './lock'
+import { applyToGrid, isOfflineError, queueDay, useQueued } from './offlineQueue'
+import './offline.css'
 import type { AttendanceStatus, Grid, JournalClass } from './types'
 
 const errDetail = (err: unknown) => (isAxiosError<{ detail?: string }>(err) ? err.response?.data?.detail : undefined)
@@ -56,6 +60,9 @@ function DayEditor({ grid, cls, classId, date, teacherId }: {
   const navigate = useNavigate()
   const bulk = useBulkMarks(classId)
   const dropDay = useDropDay(classId)
+  const qc = useQueryClient()
+  const { user } = useAuth()
+  const waiting = useQueued(user?.id).some((x) => x.classId === classId && x.payload.date === date && !x.error)
   const lock = grid.lock
   const day = grid.days.find((d) => d.date === date)
   const students = grid.students
@@ -118,6 +125,14 @@ function DayEditor({ grid, cls, classId, date, teacherId }: {
       marks: markChanged.map((s) => ({ student_id: s.id, mark: origMark(s.id) })),
     }
     const existed = !!day
+    // Internetsiz jurnal: no connection — kept on this device and sent by
+    // itself when it is back (offlineQueue.ts, JournalSync)
+    const keep = () => {
+      queueDay(user!.id, classId, `${cls?.name ?? ''} · ${dayLabel}`, after)
+      qc.setQueryData<Grid>(['journal', 'grid', classId], (g) => (g ? applyToGrid(g, after) : g))
+      toast(t("Internet yo'q — saqlab qo'yildi, internet qaytishi bilan o'zi yuboriladi"))
+    }
+    if (user && navigator.onLine === false) return keep()
     try {
       await bulk.mutateAsync(after)
       record(`${t('Dars kuni')} ${dayLabel}`,
@@ -125,6 +140,7 @@ function DayEditor({ grid, cls, classId, date, teacherId }: {
         async () => { await bulk.mutateAsync(after) })
       toast(t('Saqlandi'))
     } catch (err) {
+      if (user && isOfflineError(err)) return keep()
       toast(t(errDetail(err) ?? 'Saqlashda xatolik'), 'error')
     }
   }
@@ -144,7 +160,8 @@ function DayEditor({ grid, cls, classId, date, teacherId }: {
   }, [dirty])
 
   const setStatus = (sid: number, k: AttendanceStatus | '') => setAtt((a) => ({ ...a, [sid]: k }))
-  const status = bulk.isPending ? t('Saqlanmoqda…') : !editable ? t("Faqat ko'rish") : dirty ? t("Saqlanmagan o'zgarishlar bor") : t('Saqlangan')
+  const status = bulk.isPending ? t('Saqlanmoqda…') : !editable ? t("Faqat ko'rish") : dirty ? t("Saqlanmagan o'zgarishlar bor")
+    : waiting ? t('Internet qaytishi bilan yuboriladi') : t('Saqlangan')
 
   return (
     <div className="dpage">
@@ -275,7 +292,7 @@ function DayEditor({ grid, cls, classId, date, teacherId }: {
       )}
 
       <div className="dsave">
-        <span className={`dsave__st ${dirty ? 'is-dirty' : ''}`}>{status}</span>
+        <span className={`dsave__st ${dirty ? 'is-dirty' : ''} ${waiting && !dirty ? 'dsave__queued' : ''}`}>{status}</span>
         {editable && (
           <button type="button" className="btn btn--primary dsave__go" onClick={save} disabled={!dirty || bulk.isPending}>{t('Saqlash')}</button>
         )}

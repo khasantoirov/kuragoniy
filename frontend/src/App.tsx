@@ -4,6 +4,7 @@ import { RouterProvider } from 'react-router-dom'
 import { AutoUpdate } from '@/components/AutoUpdate'
 import { ConfirmProvider } from '@/components/ConfirmProvider'
 import { ToastProvider } from '@/components/Toast'
+import { JournalSync } from '@/features/journal/JournalSync'
 import { AuthProvider } from '@/lib/auth/AuthContext'
 import { router } from '@/routes'
 
@@ -21,6 +22,7 @@ export default function App() {
           <ConfirmProvider>
             <RouterProvider router={router} />
             <AutoUpdate />
+            <JournalSync />
           </ConfirmProvider>
         </ToastProvider>
       </AuthProvider>

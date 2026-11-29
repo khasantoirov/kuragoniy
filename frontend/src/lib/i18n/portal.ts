@@ -1511,6 +1511,16 @@ const ru: Record<string, string> = {
   "botini oching": "",
   "Ushbu kodni yuboring": "Отправьте этот код",
   "Har shanba kechqurun haftalik baho va davomat, farzandingiz darsga kelmagan kuni esa o'sha kuni xabar keladi.": "Каждую субботу вечером — оценки и посещаемость за неделю, а в день, когда ребёнок пропустил урок, — сообщение в тот же день.",
+  // Internetsiz jurnal (2026-11-29)
+  "ta jurnal kuni yuborildi": "дн. журнала отправлено",
+  "ta jurnal kuni yuborilmagan": "дн. журнала не отправлено",
+  "Internet bor — hozir yuboriladi": "Интернет есть — отправляется сейчас",
+  "Internet yo'q — qaytishi bilan o'zi yuboriladi": "Нет интернета — отправится сам, когда он появится",
+  "Yuborilmadi": "Не отправлено",
+  "Bu kun uchun kiritilganlar serverga yuborilmaydi.": "Введённое за этот день не будет отправлено на сервер.",
+  "Internet yo'q — saqlab qo'yildi, internet qaytishi bilan o'zi yuboriladi": "Нет интернета — сохранено, отправится само, когда интернет появится",
+  "Internet qaytishi bilan yuboriladi": "Отправится, когда появится интернет",
+  "Server qabul qilmadi": "Сервер не принял",
 }
 
 const en: Record<string, string> = {
@@ -3011,6 +3021,16 @@ const en: Record<string, string> = {
   "botini oching": "",
   "Ushbu kodni yuboring": "Send this code",
   "Har shanba kechqurun haftalik baho va davomat, farzandingiz darsga kelmagan kuni esa o'sha kuni xabar keladi.": "Every Saturday evening — the week's marks and attendance; on a day your child misses the lesson, a message the same day.",
+  // Internetsiz jurnal (2026-11-29)
+  "ta jurnal kuni yuborildi": "journal days sent",
+  "ta jurnal kuni yuborilmagan": "journal days not sent yet",
+  "Internet bor — hozir yuboriladi": "Online — sending now",
+  "Internet yo'q — qaytishi bilan o'zi yuboriladi": "Offline — sends by itself when the connection is back",
+  "Yuborilmadi": "Not sent",
+  "Bu kun uchun kiritilganlar serverga yuborilmaydi.": "What was entered for this day won't be sent.",
+  "Internet yo'q — saqlab qo'yildi, internet qaytishi bilan o'zi yuboriladi": "Offline — kept, and it sends by itself when the connection is back",
+  "Internet qaytishi bilan yuboriladi": "Sends when the connection is back",
+  "Server qabul qilmadi": "The server refused it",
 }
 
 i18n.addResourceBundle('ru', 'translation', ru, true, false)
