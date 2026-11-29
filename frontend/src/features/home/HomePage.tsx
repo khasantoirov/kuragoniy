@@ -186,8 +186,7 @@ export function HomePage() {
               <h2 className="hh-card__title">
                 {showToday ? t('Bugungi darslar') : plan ? `${planDay} — ${t('darslar')}` : t('Bugungi darslar')}
               </h2>
-              {planSlots.length > 0 && <span className="hh-chip">{planSlots.filter((s) => !s.band).length} {t('ta dars')}</span>}
-              <button type="button" className="hh-card__more" onClick={() => navigate('/timetable')}>{t('Jadval')} ›</button>
+              {/* no lesson count or «Jadval ›» link here (owner, 2026-11-29) */}
             </header>
             {today.isLoading || next.isLoading ? (
               <Skeleton lines={3} />
