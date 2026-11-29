@@ -8,7 +8,9 @@ ALLOWED_HOSTS += [h for h in ADMIN_HOSTS if h not in ALLOWED_HOSTS]  # noqa: F40
 SECURE_SSL_REDIRECT = True
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
-SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+# one year — the same as nginx sends on the pages (an API answer carries
+# both headers, and a browser keeps the first)
+SECURE_HSTS_SECONDS = 60 * 60 * 24 * 365
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 

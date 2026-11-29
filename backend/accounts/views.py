@@ -677,6 +677,14 @@ class TelegramWebAppLinkView(generics.GenericAPIView):
         if User.objects.filter(telegram_chat_id=tg['id'], telegram_linked=True).exclude(pk=user.pk).exists():
             return Response({'detail': "Bu Telegram boshqa akkauntga ulangan.", 'code': 'taken'},
                             status=status.HTTP_409_CONFLICT)
+        if user.telegram_linked and user.telegram_chat_id and user.telegram_chat_id != tg['id']:
+            # Already the account of another Telegram: never moved silently.
+            # Someone who only knows the password would otherwise make their
+            # own Telegram the account's — and get its reset codes after the
+            # owner changes the password. Moving it is Integratsiyalar's job.
+            return Response({'detail': "Akkaunt boshqa Telegram'ga ulangan — uni Sozlamalar › Integratsiyalar'da "
+                                       "almashtirish mumkin.", 'code': 'linked_elsewhere'},
+                            status=status.HTTP_409_CONFLICT)
         if not (user.telegram_linked and user.telegram_chat_id == tg['id']):
             user.telegram_chat_id = tg['id']
             user.telegram_linked = True

@@ -42,12 +42,34 @@ def _link_account(token: str, chat_id: int, username: str | None) -> bool:
         if not claimed:
             return False
         link = TelegramLinkToken.objects.select_related('user').get(token=token)
+        user = link.user
+        previous = user.telegram_chat_id if user.telegram_linked else None
         User.objects.filter(pk=link.user_id).update(
             telegram_linked=True,
             telegram_chat_id=chat_id,
             telegram_username=username or "",
         )
+    if previous and previous != chat_id:
+        _warn_moved(user, previous)
     return True
+
+
+def _warn_moved(user, previous_chat: int) -> None:
+    """The account moved to another Telegram: the old one is told (it held
+    the reset codes until now), the app's inbox keeps a record."""
+    from common.audit import send_telegram_message
+    from common.security import log_event
+    from notifications.models import Kind
+    from notifications.service import notify
+
+    log_event('telegram_linked', actor=user, detail='bot · moved from another Telegram')
+    send_telegram_message(previous_chat, (
+        f"⚠️ {user.login_name} hisobi boshqa Telegram akkauntiga ulandi — xabarlar endi u yerga boradi.\n\n"
+        "Agar buni siz qilmagan bo'lsangiz, darhol parolni almashtiring va ma'muriyatga xabar bering."
+    ))
+    notify(user, Kind.XAVFSIZLIK, "Telegram boshqa akkauntga almashtirildi",
+           "Agar buni siz qilmagan bo'lsangiz, parolni almashtiring va ma'muriyatga xabar bering.",
+           url='/settings/integrations', channels=('app',))
 
 
 @sync_to_async

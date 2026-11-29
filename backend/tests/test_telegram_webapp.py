@@ -76,6 +76,48 @@ def test_signing_in_with_the_password_links_this_telegram(as_user, teacher, make
     assert other.telegram_chat_id is None
 
 
+def test_the_mini_app_never_moves_an_account_to_another_telegram(as_user, teacher):
+    """Someone who knows only the password, inside their own Telegram, must
+    not make it the account's (it would get the reset codes after the owner
+    changes the password). Moving is Integratsiyalar's job."""
+    User.objects.filter(pk=teacher.pk).update(telegram_chat_id=555, telegram_linked=True)
+    teacher.refresh_from_db()  # the signed-in user as the request would load it
+    resp = as_user(teacher).post('/api/accounts/me/telegram-webapp/', {'init_data': init_data(777)}, format='json')
+    assert resp.status_code == 409 and resp.data['code'] == 'linked_elsewhere'
+    teacher.refresh_from_db()
+    assert teacher.telegram_chat_id == 555
+    # the same Telegram again: fine, nothing changes
+    resp = as_user(teacher).post('/api/accounts/me/telegram-webapp/', {'init_data': init_data(555)}, format='json')
+    assert resp.status_code == 200
+
+
+def test_the_bot_tells_the_old_telegram_when_the_account_moves(teacher, monkeypatch):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from accounts.models import TelegramLinkToken
+    from notifications.models import Notification
+    from telegrambot.bot import handlers
+
+    sent = []
+    monkeypatch.setattr('common.audit.send_telegram_message', lambda chat, text, **kw: sent.append((chat, text)))
+    User.objects.filter(pk=teacher.pk).update(telegram_chat_id=555, telegram_linked=True)
+    TelegramLinkToken.objects.create(user=teacher, token='tok-1')
+    assert handlers._link_account.func('tok-1', 777, 'new_one') is True
+    teacher.refresh_from_db()
+    assert teacher.telegram_chat_id == 777
+    (chat, text), = sent
+    assert chat == 555 and 'boshqa Telegram' in text
+    assert Notification.objects.filter(user=teacher, kind='xavfsizlik').exists()
+
+    # a first link (or the same chat again) says nothing
+    sent.clear()
+    TelegramLinkToken.objects.create(user=teacher, token='tok-2', created_at=timezone.now() - timedelta(seconds=1))
+    assert handlers._link_account.func('tok-2', 777, 'new_one') is True
+    assert sent == []
+
+
 def test_the_panel_address_still_takes_admins_only(api_client, teacher, settings):
     settings.ADMIN_HOSTS = ['admin.kuragoniy.uz']
     settings.ALLOWED_HOSTS = ['testserver', 'admin.kuragoniy.uz']
