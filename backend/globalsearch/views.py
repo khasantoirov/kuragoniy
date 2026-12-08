@@ -30,7 +30,7 @@ from lessons.models import Lesson
 from lessons.visibility import visible_lessons
 from library.models import LibraryItem
 from library.views import visible_items
-from common.subjects import window
+from common.subjects import GRADES, subjects_for, window
 
 # Under two characters every query matches half the database, so the
 # result is noise and the scan is wasted work on every keystroke.
@@ -52,24 +52,34 @@ def _limit(request):
     return max(1, min(value, MAX_LIMIT))
 
 
+def _lesson_row(lesson, locked=False):
+    return {
+        'id': str(lesson.id),
+        'title': lesson.title,
+        'subtitle': f'{GRADE_LABELS.get(lesson.grade, lesson.grade)} · '
+                    f'{lesson.chorak}-chorak · {lesson.hafta}-dars',
+        'url': None if locked else f'/lessons/{lesson.id}',
+        'locked': locked,
+    }
+
+
 def _lessons(user, q, limit, fan=None):
-    qs = visible_lessons(Lesson.objects.all(), user, fan).filter(
-        Q(title__icontains=q)
-        | Q(title_ru__icontains=q)
-        | Q(title_en__icontains=q)
-        | Q(goal__icontains=q)
-        | Q(experiments__name__icontains=q)
-    ).distinct()
-    return [
-        {
-            'id': str(lesson.id),
-            'title': lesson.title,
-            'subtitle': f'{GRADE_LABELS.get(lesson.grade, lesson.grade)} · '
-                        f'{lesson.chorak}-chorak · {lesson.hafta}-dars',
-            'url': f'/lessons/{lesson.id}',
-        }
-        for lesson in qs[:limit]
-    ]
+    by_title = Q(title__icontains=q) | Q(title_ru__icontains=q) | Q(title_en__icontains=q)
+    visible = visible_lessons(Lesson.objects.all(), user, fan)
+    found = list(visible.filter(by_title | Q(goal__icontains=q) | Q(experiments__name__icontains=q)).distinct()[:limit])
+    rows = [_lesson_row(lesson) for lesson in found]
+    if len(rows) < limit:
+        # A quarter the administration hasn't opened yet: its lessons show
+        # by title only, marked locked, with no address (owner, 2026-12-08)
+        # — the lesson itself stays closed (LessonViewSet uses the same gate).
+        subjects = subjects_for(user)
+        if fan in subjects:
+            subjects = [fan]
+        grades = [g for s in subjects for g in GRADES[s]]
+        closed = (Lesson.objects.filter(grade__in=grades).filter(by_title)
+                  .exclude(pk__in=visible.values('pk')).order_by('grade', 'chorak', 'hafta'))
+        rows += [_lesson_row(lesson, locked=True) for lesson in closed[:limit - len(rows)]]
+    return rows
 
 
 def _library(user, q, limit, fan=None):

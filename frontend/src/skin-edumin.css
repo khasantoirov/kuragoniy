@@ -1041,3 +1041,39 @@
 [data-skin="r2"][data-theme="dark"] .edside__sec--panel .edside__item {
   border-color: rgba(138, 164, 255, .35); background: rgba(138, 164, 255, .08);
 }
+
+/* ── Telefonda yuqori panel — qayta (egasi, 2026-12-08: «izlash maydoni
+   xunuk, topbarni professional qil»). iOS uslubi: shaffof-xira fon, ostida
+   ingichka chiziq; ≡, keng qidiruv maydoni, 🔔 va 🌙 ramkasiz yumaloq
+   tugmalar. Qidiruv bosilganda (avvalgidek) butun panel bo'ylab ochiladi. */
+@media (max-width: 640px) {
+  [data-skin="r2"] .edtop {
+    background: color-mix(in srgb, var(--surface) 86%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(18px); backdrop-filter: saturate(180%) blur(18px);
+    border-bottom: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
+  }
+  [data-skin="r2"] .edtop__inner { padding: 8px 10px; gap: 4px; min-height: 56px; }
+  [data-skin="r2"] .edtop .iconbtn, [data-skin="r2"] .edtop__menu {
+    width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; box-shadow: none;
+  }
+  [data-skin="r2"] .edtop .iconbtn:active, [data-skin="r2"] .edtop__menu:active { background: var(--rule-2); }
+  [data-skin="r2"] .edtop .iconbtn .svic, [data-skin="r2"] .edtop .iconbtn svg,
+  [data-skin="r2"] .edtop__menu .svic { width: 22px; height: 22px; }
+  [data-skin="r2"] .edtop .iconbtn__dot { top: 7px; right: 7px; }
+  [data-skin="r2"] .edtop .gsearch { flex: 1 1 auto; width: auto; max-width: none; min-width: 0; margin: 0 4px; }
+  [data-skin="r2"] .edtop .gsearch__input {
+    height: 40px; padding: 0 12px 0 38px; border: 0; border-radius: 12px;
+    background: color-mix(in srgb, var(--ink) 6%, transparent); font-size: 15px; color: var(--ink-3);
+  }
+  [data-skin="r2"] .edtop .gsearch__ic { left: 12px; color: var(--ink-3); }
+  [data-skin="r2"] .edtop .gsearch:focus-within { left: 8px; right: 8px; box-shadow: 0 0 0 8px var(--surface); }
+  [data-skin="r2"] .edtop .gsearch:focus-within .gsearch__input {
+    height: 42px; border-radius: 12px; background: var(--surface);
+    box-shadow: 0 0 0 1.5px var(--pick), 0 6px 20px rgba(16, 24, 40, .12);
+  }
+}
+
+/* Izlash: hali ochilmagan chorak darsi — ko'rinadi, ochilmaydi (egasi, 2026-12-08) */
+.gsearch__row.is-locked { opacity: .62; cursor: default; }
+.gsearch__lock { display: inline-flex; vertical-align: -2px; margin-right: 6px; color: var(--ink-3); }
+.gsearch__lock svg { width: 14px; height: 14px; }

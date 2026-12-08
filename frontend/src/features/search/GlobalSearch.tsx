@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 
+import { useToast } from '@/components/Toast'
 import { IC } from '@/icons'
 
 import { MIN_SEARCH_LEN, useGlobalSearch, type SearchItem, type SearchKind } from './api'
@@ -20,6 +21,7 @@ const KIND_ICON: Record<SearchKind, keyof typeof IC> = {
 export function GlobalSearch() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const toast = useToast()
 
   const [text, setText] = useState('')
   const [q, setQ] = useState('')
@@ -78,6 +80,10 @@ export function GlobalSearch() {
   }, [])
 
   const go = (item: SearchItem) => {
+    if (item.locked || !item.url) {
+      toast(t("Bu dars hali ochilmagan — ma'muriyat chorakni ochgach ko'rinadi"))
+      return
+    }
     setOpen(false)
     setText('')
     setQ('')
@@ -174,12 +180,13 @@ export function GlobalSearch() {
                     type="button"
                     role="option"
                     aria-selected={i === active}
-                    className={`gsearch__row ${i === active ? 'is-on' : ''}`}
+                    className={`gsearch__row ${i === active ? 'is-on' : ''} ${item.locked ? 'is-locked' : ''}`}
+                    aria-disabled={item.locked || undefined}
                     onMouseEnter={() => setActive(i)}
                     onClick={() => go(item)}
                   >
-                    <span className="gsearch__rt">{item.title}</span>
-                    <span className="gsearch__rs">{item.subtitle}</span>
+                    <span className="gsearch__rt">{item.locked && <span className="gsearch__lock">{IC.lock}</span>}{item.title}</span>
+                    <span className="gsearch__rs">{item.subtitle}{item.locked ? ` · ${t('Hali ochilmagan')}` : ''}</span>
                   </button>
                 )
               })}

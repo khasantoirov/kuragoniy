@@ -1309,3 +1309,29 @@ html[data-device="mobile"] .totop { right: calc(var(--frame-l, 0px) + 16px); }
 .mrep { display: inline-flex; align-items: center; gap: 6px; }
 .mrep__m { width: auto; min-width: 128px; }
 .mrep .btn svg { width: 15px; height: 15px; }
+
+/* ── Telefonda yarmi ko'rinmay qoladigan tugmalar (egasi, 2026-12-08) ──
+   Amal tugmalari endi yon tomonga surilmaydi: ikki ustunli to'rga
+   joylashadi, hammasi ko'rinadi. Tab qatorlari (bo'limlar) sig'masa
+   suriladi, lekin chetlari «davomi bor» deb xiralashadi (brauzer qo'llasa,
+   aylantirishga qarab). */
+@media (max-width: 760px) {
+  .jhead__info { flex-wrap: wrap; overflow: visible; }
+  .jhead__acts[class] {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; gap: 8px; padding-bottom: 0;
+  }
+  .jhead__acts[class] .btn { width: 100%; justify-content: center; white-space: normal; height: auto; min-height: 40px; line-height: 1.2; }
+  .jhead__acts[class] .btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@property --hf-l { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --hf-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes hfade { from { --hf-l: 0px; --hf-r: 32px; } 5% { --hf-l: 32px; } 95% { --hf-r: 32px; } to { --hf-l: 32px; --hf-r: 0px; } }
+@supports (animation-timeline: scroll()) {
+  @media (max-width: 760px) {
+    .seg, .ptabs, .ltbar__cats {
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--hf-l), #000 calc(100% - var(--hf-r)), transparent);
+      mask-image: linear-gradient(to right, transparent, #000 var(--hf-l), #000 calc(100% - var(--hf-r)), transparent);
+      animation: hfade linear both; animation-timeline: scroll(self inline);
+    }
+  }
+}

@@ -1522,6 +1522,13 @@ const ru: Record<string, string> = {
   "Uzoq vaqt faollik bo'lmagani uchun xavfsizlik maqsadida tizimdan chiqdingiz. Qaytadan kiring.": "Вы долго были неактивны, поэтому в целях безопасности вышли из системы. Войдите снова.",
   "Sessiya muddati tugadi — login va parol bilan qaytadan kiring.": "Срок сеанса истёк — войдите снова с логином и паролем.",
   "Xavfsizlik: «Eslab qolish» belgilansa, sessiya 30 kun ochiq turadi; belgilanmasa, 12 soat faollik bo'lmaganda yoki 24 soatdan keyin tizimdan chiqiladi.": "Безопасность: с «Запомнить меня» сеанс длится 30 дней; без него — выход после 12 часов бездействия или через 24 часа.",
+  // Bosh sahifa, Izlash, Platforma haqida (2026-12-08)
+  "boshlanishiga": "до начала",
+  "Bu dars hali ochilmagan — ma'muriyat chorakni ochgach ko'rinadi": "Этот урок ещё не открыт — он появится, когда администрация откроет четверть",
+  "Maqsadimiz": "Наша цель",
+  "Biz bilan bog'laning": "Свяжитесь с нами",
+  "Fizika": "Физика",
+  "STEAM / Robototexnika": "STEAM / Робототехника",
 }
 
 const en: Record<string, string> = {
@@ -3033,6 +3040,13 @@ const en: Record<string, string> = {
   "Uzoq vaqt faollik bo'lmagani uchun xavfsizlik maqsadida tizimdan chiqdingiz. Qaytadan kiring.": "You were inactive for a long time, so you were signed out for security. Please sign in again.",
   "Sessiya muddati tugadi — login va parol bilan qaytadan kiring.": "The session has expired — sign in again with your login and password.",
   "Xavfsizlik: «Eslab qolish» belgilansa, sessiya 30 kun ochiq turadi; belgilanmasa, 12 soat faollik bo'lmaganda yoki 24 soatdan keyin tizimdan chiqiladi.": "Security: with “Remember me” a session lasts 30 days; without it you are signed out after 12 hours of inactivity or after 24 hours.",
+  // Bosh sahifa, Izlash, Platforma haqida (2026-12-08)
+  "boshlanishiga": "until it starts",
+  "Bu dars hali ochilmagan — ma'muriyat chorakni ochgach ko'rinadi": "This lesson isn't open yet — it appears once the administration opens the quarter",
+  "Maqsadimiz": "Our goal",
+  "Biz bilan bog'laning": "Contact us",
+  "Fizika": "Physics",
+  "STEAM / Robototexnika": "STEAM / Robotics",
 }
 
 i18n.addResourceBundle('ru', 'translation', ru, true, false)

@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/Skeleton'
 import { useFaq } from '@/features/help/api'
 import { markOpened, useLibraryItems } from '@/features/library/api'
 import { KIND_LABELS, SECTION_LABELS, type GuideSection, type LibraryItem } from '@/features/library/types'
+import { parseVideo, VideoEmbed } from '@/features/portal/VideoEmbed'
 import { IC } from '@/icons'
 import { isAdminInView, useAuth } from '@/lib/auth/AuthContext'
 import { useModules } from '@/lib/modules'
@@ -28,20 +29,29 @@ const SECTIONS: { k: GuideSection; ic: keyof typeof IC; sub: { fizika: string; s
 
 function GuideRow({ item }: { item: LibraryItem }) {
   const { t } = useTranslation()
+  const [playing, setPlaying] = useState(false)
   const href = item.file || item.url
+  // a video from YouTube, Vimeo, Drive or a file plays right here (owner, 2026-12-08)
+  const inline = item.kind === 'video' && !!href && parseVideo(href).kind !== 'link'
   return (
-    <li className="gd-item">
+    <li className={`gd-item ${playing ? 'is-playing' : ''}`}>
       <span className="gd-item__ic" aria-hidden="true">{IC[item.kind === 'video' ? 'play' : 'file']}</span>
       <span className="gd-item__tx">
         <b>{item.title}</b>
         <small>{t(KIND_LABELS[item.kind])}{item.note ? ` · ${item.note}` : ''}</small>
       </span>
-      {href && (
+      {href && inline && (
+        <button type="button" className="btn btn--sm" onClick={() => { setPlaying((v) => !v); markOpened(item.id) }}>
+          {playing ? IC.close : IC.play} {playing ? t('Yopish') : t("Ko'rish")}
+        </button>
+      )}
+      {href && !inline && (
         <a className="btn btn--sm" href={href} target="_blank" rel="noopener noreferrer" onClick={() => markOpened(item.id)}>
           {item.kind === 'video' ? IC.play : item.file ? IC.download : IC.external}
           {item.kind === 'video' ? t("Ko'rish") : item.file ? t('Yuklab olish') : t('Ochish')}
         </a>
       )}
+      {playing && href && <div className="gd-item__player"><VideoEmbed url={href} title={item.title} /></div>}
     </li>
   )
 }

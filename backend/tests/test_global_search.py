@@ -96,10 +96,17 @@ def test_lesson_subtitle_carries_grade_chorak_hafta(as_user, admin, lesson):
     assert group(resp, "lesson")["items"][0]["url"] == f"/lessons/{lesson.id}"
 
 
-def test_teacher_cannot_find_a_lesson_in_a_locked_quarter(as_user, teacher):
-    Lesson.objects.create(title="Yopiq chorak darsi", grade=Lesson.Grade.G1_2, chorak=2, hafta=1)
-    resp = as_user(teacher).get(URL, {"q": "yopiq"})
-    assert titles(resp, "lesson") == []
+def test_teacher_sees_a_locked_quarters_lesson_but_cannot_open_it(as_user, teacher):
+    """Owner, 2026-12-08: a lesson of a quarter not opened yet shows in the
+    search by its title, marked locked and with no address; the lesson
+    itself stays closed."""
+    lesson = Lesson.objects.create(title="Yopiq chorak darsi", goal="maxfiy maqsad", grade=Lesson.Grade.G1_2,
+                                   chorak=2, hafta=1)
+    client = as_user(teacher)
+    (item,) = group(client.get(URL, {"q": "yopiq"}), "lesson")["items"]
+    assert item["locked"] is True and item["url"] is None and item["title"] == "Yopiq chorak darsi"
+    assert titles(client.get(URL, {"q": "maxfiy"}), "lesson") == []   # its content isn't searched
+    assert client.get(f"/api/lessons/{lesson.id}/").status_code == 404
 
 
 def test_admin_can_find_a_lesson_in_a_locked_quarter(as_user, admin):

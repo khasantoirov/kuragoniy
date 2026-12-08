@@ -8,7 +8,9 @@ export interface SearchItem {
   id: string
   title: string
   subtitle: string
-  url: string
+  /** null: a lesson of a quarter not opened yet (`locked`) — shown, not opened */
+  url: string | null
+  locked?: boolean
 }
 
 export interface SearchGroup {

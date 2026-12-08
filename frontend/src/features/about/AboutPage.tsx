@@ -86,66 +86,59 @@ function SteamCard() {
   )
 }
 
+/** The developer: a link to his Telegram, not a block of its own (owner, 2026-12-08). */
+const DEV_URL = 'https://t.me/Muhandis_D'
+
 export function AboutPage() {
   const { t } = useTranslation()
   const fan = useUIStore((s) => s.subject)
   const fizika = fan === 'fizika'
 
   return (
-    <div>
-      <div className="abhero">
-        <div className="abhero__body">
-          <span className="abhero__eyebrow">
-            <span className="abhero__dot" aria-hidden="true" />
-            {t("Innovatsion o'quv platformasi")}
-          </span>
-          <h2 className="abhero__title">
-            <span className="abhero__accent">KO'RAGONIY EDU</span> {t('platformasi')}
-          </h2>
-          <p className="abhero__sub">
-            {fizika
-              ? t("Ko'ragoniy Education va Muhandis D loyihasi: 7–9-sinflar uchun Fizika (nazariy va amaliy). Darslikka mos darslar, amaliy tajribalar, WOW-namoyishlar va virtual laboratoriya — barchasi bitta platformada.")
-              : t("Ko'ragoniy Education va Muhandis D loyihasi: 1–9-sinflar uchun STEAM / Robototexnika. Konstruktorlar, muhandislik, elektronika va Arduino loyihalari — barchasi bitta platformada.")}
-          </p>
-          <div className="abhero__credit">
-            <img className="abhero__credit-av" src="/logo.png" alt="Muhandis_D" />
-            <span>
-              <span className="abhero__credit-role">{t('Dastur yaratuvchisi')}</span>
-              <strong className="abhero__credit-name">Hasan Toirov</strong>
-            </span>
-          </div>
+    <div className="abx">
+      <section className="abx-hero">
+        <img className="abx-hero__logo" src="/logo.png" alt="" width={64} height={64} />
+        <div className="abx-hero__txt">
+          <span className="abx-hero__tag">{t("Innovatsion o'quv platformasi")}</span>
+          <h2 className="abx-hero__title">KO'RAGONIY EDU</h2>
         </div>
-        <div className="abhero__side">
-          <img className="abhero__logo" src="/logo.png" alt="KO'RAGONIY EDU" />
-          <div className="abhero__social">
-            {SOCIAL_LINKS.map((s) => (
-              <a key={s.ic} className="abhero__social-link" href={s.url} target="_blank" rel="noreferrer">
-                <span className={`abhero__social-ic abhero__social-ic--${s.ic}`}>{IC[s.ic]}</span>
-                <span className="abhero__social-tx">
-                  <span className="abhero__social-lb">{t(s.label)}</span>
-                  <span className="abhero__social-handle">{s.handle}</span>
-                </span>
-              </a>
-            ))}
-          </div>
-        </div>
-      </div>
+      </section>
+      <p className="abx-lead">
+        {fizika
+          ? t("Ko'ragoniy Education va Muhandis D loyihasi: 7–9-sinflar uchun Fizika (nazariy va amaliy). Darslikka mos darslar, amaliy tajribalar, WOW-namoyishlar va virtual laboratoriya — barchasi bitta platformada.")
+          : t("Ko'ragoniy Education va Muhandis D loyihasi: 1–9-sinflar uchun STEAM / Robototexnika. Konstruktorlar, muhandislik, elektronika va Arduino loyihalari — barchasi bitta platformada.")}
+      </p>
 
       <div className="abdirs abdirs--one">
         {fizika ? <FizikaCard /> : <SteamCard />}
       </div>
 
-      <div className="panel abmission">
-        <h3 className="panel__title">{IC.info} {t('Platforma haqida')}</h3>
+      <section className="panel abx-mission">
+        <h3 className="panel__title">{IC.target} {t('Maqsadimiz')}</h3>
         <p className="prose">
           {fizika
             ? t("Maqsadimiz — yoshlarga fizikani his qilib o'rgatish: maktab partasidanoq tajriba qilib, hodisani o'z ko'zi bilan ko'rgan o'quvchi kelajakda yaxshi muhandis va olim bo'ladi.")
             : t("Maqsadimiz — O'zbekistonda yaxshi muhandislarni tarbiyalash: yoshlar maktab partasidanoq o'z loyihalarini yaratsa, yurtimiz bu sohada dunyoda yuqori o'rinlarga ko'tariladi.")}
         </p>
-        <p className="prose">
-          {t('Loyiha')} <strong>Ko'ragoniy Education</strong> {t('va')} <strong>Muhandis_D</strong> {t('hamkorligida tayyorlangan.')} {t('Dastur yaratuvchisi')} — <strong>Hasan Toirov</strong> · {new Date().getFullYear()}.
-        </p>
-      </div>
+      </section>
+
+      <section className="abx-links">
+        <h3 className="abx-links__title">{t("Biz bilan bog'laning")}</h3>
+        <div className="abx-list">
+          {SOCIAL_LINKS.map((s) => (
+            <a key={s.ic} className="abx-row" href={s.url} target="_blank" rel="noreferrer">
+              <span className={`abx-row__ic abx-row__ic--${s.ic}`}>{IC[s.ic]}</span>
+              <span className="abx-row__txt"><b>{t(s.label)}</b><small>{s.handle}</small></span>
+              <span className="abx-row__go" aria-hidden="true">›</span>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <p className="abx-foot">
+        {t('Loyiha')} Ko'ragoniy Education {t('va')} Muhandis_D {t('hamkorligida tayyorlangan.')}{' '}
+        <a href={DEV_URL} target="_blank" rel="noreferrer">{t('Dasturchi')}</a> · {new Date().getFullYear()}
+      </p>
     </div>
   )
 }

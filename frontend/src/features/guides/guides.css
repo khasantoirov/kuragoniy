@@ -55,3 +55,10 @@
 @media (max-width: 900px) {
   .gd-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* a video plays inside the list (owner, 2026-12-08) */
+.gd-item { flex-wrap: wrap; }
+.gd-item__player { flex: 1 1 100%; margin-top: 10px; border-radius: 12px; overflow: hidden;
+  animation: gd-open .35s cubic-bezier(.32, .72, 0, 1); }
+@keyframes gd-open { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gd-item__player { animation: none; } }

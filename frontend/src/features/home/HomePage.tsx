@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 
@@ -222,13 +222,51 @@ export function HomePage() {
   )
 }
 
-function lessonWhere(s: PlanSlot) {
+function roomOf(s: PlanSlot) {
   const room = s.room?.trim()
-  return [s.school, room ? (/^\d+$/.test(room) ? `${room}-xona` : room) : ''].filter(Boolean).join(' · ')
+  return room ? (/^\d+$/.test(room) ? `${room}-xona` : room) : ''
 }
 
-/** The hero's right side: the lesson on now, or the next one, with a countdown. */
-function Spotlight({ loading, today, todayLessons, statuses, nextPlan, nowMin, hasWeek, admin, onOpen }: {
+function span(s: PlanSlot, t: (k: string) => string) {
+  return s.time_from ? `${hm(s.time_from)}${s.time_to ? `–${hm(s.time_to)}` : ''}` : `${s.period}-${t('soat')}`
+}
+
+/** "2026-12-07" + "14:25:00" → that moment, local time. */
+function at(date: string | undefined, time: string | null): number | null {
+  if (!date || !time) return null
+  const [y, m, d] = date.split('-').map(Number)
+  const [hh, mm] = time.split(':').map(Number)
+  return new Date(y, m - 1, d, hh, mm).getTime()
+}
+
+/** A ticking countdown whose changing digits slide in (iOS-like). */
+function Countdown({ to, label }: { to: number; label: string }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(id)
+  }, [])
+  const left = Math.max(0, Math.round((to - now) / 1000))
+  const h = Math.floor(left / 3600)
+  const m = Math.floor((left % 3600) / 60)
+  const sec = left % 60
+  const text = h ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
+  return (
+    <div className="hh-cd" role="timer" aria-label={`${label}: ${text}`}>
+      <span className="hh-cd__digits" aria-hidden="true">
+        {[...text].map((ch, i) => (ch === ':'
+          ? <span key={`c${i}`} className="hh-cd__sep">:</span>
+          : <span key={`${i}-${ch}`} className="hh-cd__d">{ch}</span>))}
+      </span>
+      <span className="hh-cd__lb">{label}</span>
+    </div>
+  )
+}
+
+/** The hero's right side: the lesson on now, or the next one, with a live
+ *  countdown; then class · room · time, the school on its own line, the
+ *  week's topic and the journal (owner, 2026-12-08). */
+function Spotlight({ loading, today, todayLessons, statuses, nextPlan, hasWeek, admin, onOpen }: {
   loading: boolean
   today?: DayPlan
   todayLessons: PlanSlot[]
@@ -261,30 +299,32 @@ function Spotlight({ loading, today, todayLessons, statuses, nextPlan, nowMin, h
     )
   }
 
-  const a = minutesOf(slot.time_from)
-  const b = minutesOf(slot.time_to)
-  let label = t('Keyingi dars')
-  let when = ''
-  if (pick && nowIdx >= 0) {
-    label = t('Hozir dars')
-    if (b != null) when = `${t('tugashiga')} ${b - nowMin} ${t('daqiqa')}`
-  } else if (pick && a != null) {
-    const left = a - nowMin
-    when = left >= 60 ? `${Math.floor(left / 60)} ${t('soat')} ${left % 60} ${t('daqiqadan keyin')}` : `${left} ${t('daqiqadan keyin')}`
-  } else if (nextPlan) {
-    label = t('Keyingi dars kuni')
-    when = `${t(SCHOOL_DAYS[nextPlan.weekday] ?? '')}${slot.time_from ? `, ${hm(slot.time_from)}` : ''}`
-  }
+  const live = nowIdx >= 0 && !!pick
+  const start = at(date, slot.time_from)
+  const end = at(date, slot.time_to)
+  const target = live ? end : start
+  const near = target != null && target - Date.now() < 24 * 3600_000
+  const label = live ? t('Hozir dars') : pick ? t('Keyingi dars') : t('Keyingi dars kuni')
+  const room = roomOf(slot)
   const journal = pick && slot.journal_class && date ? `/journal/${slot.journal_class.id}/day/${date}` : null
+  const elapsed = live && start && end ? Math.min(100, Math.max(0, ((Date.now() - start) / (end - start)) * 100)) : null
 
   return (
-    <div className={`hh-spot ${nowIdx >= 0 && pick ? 'is-now' : ''}`}>
-      <span className="hh-spot__badge">{nowIdx >= 0 && pick ? <i className="hh-pulse" aria-hidden="true" /> : IC.clock} {label}</span>
-      <p className="hh-spot__when">{when}</p>
-      <p className="hh-spot__title">
-        {slot.class_name || t('Dars')}
-        <small>{[slot.time_from ? `${hm(slot.time_from)}${slot.time_to ? `–${hm(slot.time_to)}` : ''}` : `${slot.period}-${t('soat')}`, lessonWhere(slot)].filter(Boolean).join(' · ')}</small>
-      </p>
+    <div className={`hh-spot ${live ? 'is-now' : ''}`}>
+      <div className="hh-spot__head">
+        <span className="hh-spot__badge">{live ? <i className="hh-pulse" aria-hidden="true" /> : IC.clock} {label}</span>
+        {!near && nextPlan && !pick && (
+          <span className="hh-spot__day">{t(SCHOOL_DAYS[nextPlan.weekday] ?? '')}</span>
+        )}
+      </div>
+      {near && target != null && <Countdown to={target} label={live ? t('tugashiga') : t('boshlanishiga')} />}
+      {elapsed != null && <span className="hh-spot__prog" aria-hidden="true"><i style={{ width: `${elapsed}%` }} /></span>}
+      <div className="hh-spot__chips">
+        <span className="hh-spot__cls">{slot.class_name || t('Dars')}</span>
+        {room && <span className="hh-spot__chip">{IC.home} {room}</span>}
+        <span className="hh-spot__chip">{IC.clock} {span(slot, t)}</span>
+      </div>
+      {slot.school && <p className="hh-spot__school">{IC.school} {slot.school}</p>}
       {slot.lesson && (
         <button type="button" className="hh-spot__lesson" onClick={() => onOpen(`/lessons/${slot.lesson!.id}`)}>
           {IC.lessons} <span>{slot.lesson.title}</span>
@@ -324,18 +364,20 @@ function DayTimeline({ slots, statuses, date, isToday, onOpen }: {
         i += 1
         const st = statuses[i] ?? 'later'
         return (
-          <li key={s.period} className={`hh-tl__row is-${st}`}>
+          <li key={s.period} className={`hh-tl__row is-${st}`} style={{ '--i': i } as CSSProperties}>
             <div className="hh-tl__time">
               <b>{hm(s.time_from) || `${s.period}-${t('soat')}`}</b>
-              <small>{s.time_to ? hm(s.time_to) : s.time_from ? `${s.period}-${t('soat')}` : ''}</small>
+              {s.time_to && <small>{hm(s.time_to)}</small>}
+              <em>{s.period}-{t('soat')}</em>
             </div>
             <span className="hh-tl__dot" aria-hidden="true" />
             <div className="hh-tl__body">
               <div className="hh-tl__top">
                 <b className="hh-tl__cls">{s.class_name || t('Dars')}</b>
-                <span className="hh-tl__where">{lessonWhere(s)}</span>
+                {roomOf(s) && <span className="hh-tl__room">{roomOf(s)}</span>}
                 {STATUS[st] && <span className={`hh-tl__st hh-tl__st--${st}`}>{t(STATUS[st])}</span>}
               </div>
+              {s.school && <span className="hh-tl__school">{IC.school} {s.school}</span>}
               {s.lesson ? (
                 <button type="button" className="hh-tl__lesson" onClick={() => onOpen(`/lessons/${s.lesson!.id}`)}>
                   <span className="hh-tl__lic" aria-hidden="true">{IC.lessons}</span>
@@ -348,11 +390,9 @@ function DayTimeline({ slots, statuses, date, isToday, onOpen }: {
                 <span className="hh-tl__none">{t("Mavzu jadvaldan topilmadi — Ustozlar xonasida tanlang")}</span>
               )}
               {isToday && s.journal_class && (
-                <div className="hh-tl__acts">
-                  <button type="button" className="btn btn--sm" onClick={() => onOpen(`/journal/${s.journal_class!.id}/day/${date}`)}>
-                    {IC.gradebook} {t('Jurnal')}
-                  </button>
-                </div>
+                <button type="button" className="hh-tl__journal" onClick={() => onOpen(`/journal/${s.journal_class!.id}/day/${date}`)}>
+                  {IC.gradebook} {t('Jurnalni ochish')}
+                </button>
               )}
             </div>
           </li>
