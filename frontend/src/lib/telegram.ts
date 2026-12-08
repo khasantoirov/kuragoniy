@@ -60,6 +60,15 @@ function detect(): boolean {
 /** This tab is the mini app inside Telegram. */
 export const IN_TELEGRAM = detect()
 
+/** The server said this Telegram belongs to no account yet (AuthContext's
+ *  mini app sign-in) — only then does the sign-in page say so. A link
+ *  opened in Telegram's own browser has no Telegram data at all: no note. */
+let notLinked = false
+export const tgNotLinked = () => notLinked
+export function markTgNotLinked() {
+  notLinked = true
+}
+
 let loading: Promise<TgWebApp | null> | null = null
 
 /** Telegram's WebApp object (its script is loaded on the first call); null

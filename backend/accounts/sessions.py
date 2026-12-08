@@ -23,6 +23,15 @@ NEW_DEVICE_LOOKBACK = timedelta(days=90)
 REFRESH_COOKIE = 'refresh_token'
 
 
+def max_age(remember: bool) -> timedelta:
+    return settings.SESSION_REMEMBER_MAX_AGE if remember else settings.SESSION_MAX_AGE
+
+
+def idle_limit(remember: bool) -> timedelta | None:
+    """None: a remembered session never ends for idleness."""
+    return None if remember else settings.SESSION_IDLE_TIMEOUT
+
+
 def idle_window() -> timedelta:
     """How long a session may go without a refresh before it counts as
     abandoned. An open tab refreshes at least every ACCESS_TOKEN_LIFETIME
@@ -72,6 +81,7 @@ def start_session(user, refresh, request) -> UserSession | None:
     try:
         session = UserSession.objects.create(
             user=user, jti=str(refresh['jti']), ip=client_ip(request), user_agent=ua, device=hints,
+            remember=bool(refresh.get('rmb', True)),
         )
     except Exception:
         return None
@@ -141,10 +151,12 @@ def _current_jti(request):
 
 
 def _active(user):
+    from django.db.models import Q
+
     now = timezone.now()
-    return UserSession.objects.filter(
-        user=user, revoked_at__isnull=True,
-        created_at__gte=now - settings.SESSION_MAX_AGE, last_seen_at__gte=now - idle_window(),
+    return UserSession.objects.filter(user=user, revoked_at__isnull=True).filter(
+        Q(remember=True, created_at__gte=now - settings.SESSION_REMEMBER_MAX_AGE)
+        | Q(remember=False, created_at__gte=now - settings.SESSION_MAX_AGE, last_seen_at__gte=now - idle_window())
     )
 
 
@@ -164,7 +176,7 @@ class SessionListView(APIView):
                 'mobile': info['mobile'], 'kind': info['kind'], 'device': info['device'], 'model': info['model'],
                 'os_full': info['os_full'], 'browser_full': info['browser_full'],
                 'ip': s.ip, 'created_at': s.created_at, 'last_seen_at': s.last_seen_at,
-                'expires_at': s.created_at + settings.SESSION_MAX_AGE,
+                'expires_at': s.created_at + max_age(s.remember),
                 'current': s.jti == current,
             })
         rows.sort(key=lambda r: (not r['current'], -r['last_seen_at'].timestamp()))

@@ -439,10 +439,7 @@ const ru: Record<string, string> = {
   // Xavfsizlik siyosati va jurnal ruxsatlari
   "Faollik yo'q": "Нет активности",
   "Xavfsizlik uchun tizimdan chiqasiz:": "В целях безопасности выход через:",
-  "30 daqiqa faollik bo'lmagani uchun xavfsizlik maqsadida tizimdan chiqdingiz. Qaytadan kiring.": "Вы вышли из системы в целях безопасности: 30 минут без активности. Войдите снова.",
-  "Xavfsizlik uchun har 24 soatda login va parol bilan qaytadan kirish talab qilinadi.": "В целях безопасности каждые 24 часа нужно заново входить по логину и паролю.",
   "Bu qurilmadagi seans yakunlangan. Qaytadan kiring.": "Сеанс на этом устройстве завершён. Войдите снова.",
-  "Xavfsizlik: har 24 soatda login va parol bilan qayta kirish talab qilinadi; 30 daqiqa faollik bo'lmasa, tizimdan avtomatik chiqiladi.": "Безопасность: каждые 24 часа нужно заново входить по логину и паролю; после 30 минут без активности выход происходит автоматически.",
   "Telefon": "Телефон",
   "Planshet": "Планшет",
   "Kompyuter": "Компьютер",
@@ -1521,6 +1518,10 @@ const ru: Record<string, string> = {
   "Internet yo'q — saqlab qo'yildi, internet qaytishi bilan o'zi yuboriladi": "Нет интернета — сохранено, отправится само, когда интернет появится",
   "Internet qaytishi bilan yuboriladi": "Отправится, когда появится интернет",
   "Server qabul qilmadi": "Сервер не принял",
+  // Sessiya (2026-12-08)
+  "Uzoq vaqt faollik bo'lmagani uchun xavfsizlik maqsadida tizimdan chiqdingiz. Qaytadan kiring.": "Вы долго были неактивны, поэтому в целях безопасности вышли из системы. Войдите снова.",
+  "Sessiya muddati tugadi — login va parol bilan qaytadan kiring.": "Срок сеанса истёк — войдите снова с логином и паролем.",
+  "Xavfsizlik: «Eslab qolish» belgilansa, sessiya 30 kun ochiq turadi; belgilanmasa, 12 soat faollik bo'lmaganda yoki 24 soatdan keyin tizimdan chiqiladi.": "Безопасность: с «Запомнить меня» сеанс длится 30 дней; без него — выход после 12 часов бездействия или через 24 часа.",
 }
 
 const en: Record<string, string> = {
@@ -1949,10 +1950,7 @@ const en: Record<string, string> = {
   // Xavfsizlik siyosati va jurnal ruxsatlari
   "Faollik yo'q": "No activity",
   "Xavfsizlik uchun tizimdan chiqasiz:": "For security you will be signed out in:",
-  "30 daqiqa faollik bo'lmagani uchun xavfsizlik maqsadida tizimdan chiqdingiz. Qaytadan kiring.": "You were signed out for security after 30 minutes without activity. Please sign in again.",
-  "Xavfsizlik uchun har 24 soatda login va parol bilan qaytadan kirish talab qilinadi.": "For security, signing in with your login and password is required every 24 hours.",
   "Bu qurilmadagi seans yakunlangan. Qaytadan kiring.": "The session on this device has ended. Please sign in again.",
-  "Xavfsizlik: har 24 soatda login va parol bilan qayta kirish talab qilinadi; 30 daqiqa faollik bo'lmasa, tizimdan avtomatik chiqiladi.": "Security: you must sign in with your login and password every 24 hours; after 30 minutes without activity you are signed out automatically.",
   "Telefon": "Phone",
   "Planshet": "Tablet",
   "Kompyuter": "Computer",
@@ -3031,6 +3029,10 @@ const en: Record<string, string> = {
   "Internet yo'q — saqlab qo'yildi, internet qaytishi bilan o'zi yuboriladi": "Offline — kept, and it sends by itself when the connection is back",
   "Internet qaytishi bilan yuboriladi": "Sends when the connection is back",
   "Server qabul qilmadi": "The server refused it",
+  // Sessiya (2026-12-08)
+  "Uzoq vaqt faollik bo'lmagani uchun xavfsizlik maqsadida tizimdan chiqdingiz. Qaytadan kiring.": "You were inactive for a long time, so you were signed out for security. Please sign in again.",
+  "Sessiya muddati tugadi — login va parol bilan qaytadan kiring.": "The session has expired — sign in again with your login and password.",
+  "Xavfsizlik: «Eslab qolish» belgilansa, sessiya 30 kun ochiq turadi; belgilanmasa, 12 soat faollik bo'lmaganda yoki 24 soatdan keyin tizimdan chiqiladi.": "Security: with “Remember me” a session lasts 30 days; without it you are signed out after 12 hours of inactivity or after 24 hours.",
 }
 
 i18n.addResourceBundle('ru', 'translation', ru, true, false)

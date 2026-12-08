@@ -85,7 +85,7 @@ export function SessionsTab() {
         {t("Hisobingiz ochiq turgan qurilmalar. Tanimagan qurilmani chiqaring va parolni almashtiring. Chiqarilgan qurilma 15 daqiqa ichida tizimdan chiqadi.")}
       </p>
       <p className="sess__policy">
-        {IC.shield} {t("Xavfsizlik: har 24 soatda login va parol bilan qayta kirish talab qilinadi; 30 daqiqa faollik bo'lmasa, tizimdan avtomatik chiqiladi.")}
+        {IC.shield} {t("Xavfsizlik: «Eslab qolish» belgilansa, sessiya 30 kun ochiq turadi; belgilanmasa, 12 soat faollik bo'lmaganda yoki 24 soatdan keyin tizimdan chiqiladi.")}
       </p>
       {sessions.data?.length ? (
         <ul className="sesslist">

@@ -10,7 +10,7 @@ import { IS_ADMIN_HOST, MAIN_ORIGIN } from '@/lib/adminHost'
 import { api } from '@/lib/api/client'
 import { homePathFor, LOGOUT_REASON_KEY, useAuth } from '@/lib/auth/AuthContext'
 import { HoneypotField, useFormGuard } from '@/lib/formGuard'
-import { IN_TELEGRAM } from '@/lib/telegram'
+import { tgNotLinked } from '@/lib/telegram'
 
 import { HelpLink } from './HelpLink'
 import { PhoneVerify, type VerifyDone, type VerifyStart } from './phone'
@@ -48,8 +48,8 @@ function rememberLogin(login: string | null) {
 }
 
 const REASON_TEXT: Record<string, string> = {
-  idle: "30 daqiqa faollik bo'lmagani uchun xavfsizlik maqsadida tizimdan chiqdingiz. Qaytadan kiring.",
-  expired: "Xavfsizlik uchun har 24 soatda login va parol bilan qaytadan kirish talab qilinadi.",
+  idle: "Uzoq vaqt faollik bo'lmagani uchun xavfsizlik maqsadida tizimdan chiqdingiz. Qaytadan kiring.",
+  expired: "Sessiya muddati tugadi — login va parol bilan qaytadan kiring.",
   revoked: "Bu qurilmadagi seans yakunlangan. Qaytadan kiring.",
   not_admin: "Boshqaruv paneliga faqat administratorlar kiradi. Platformaga kuragoniy.uz orqali kiring.",
 }
@@ -233,7 +233,7 @@ export function LoginPage() {
   return (
     <form className="form gx-form" onSubmit={onPassword}>
       {title}
-      {IN_TELEGRAM && (
+      {tgNotLinked() && (
         <p className="form__note form__note--info gx-form__tgnote" role="note">
           {IC.telegram} {t("Telegram hisobingiz hali kuragoniy.uz akkauntiga ulanmagan. Bir marta login va parol bilan kiring — keyingi safar ilova o'zi ochiladi.")}
         </p>

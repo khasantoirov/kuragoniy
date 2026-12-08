@@ -14,7 +14,9 @@ from datetime import timedelta
 
 from aiogram import F, Router
 from aiogram.filters import CommandStart, Command
-from aiogram.types import KeyboardButton, Message, ReplyKeyboardMarkup
+from aiogram.types import (
+    CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton, Message, ReplyKeyboardMarkup,
+)
 from asgiref.sync import sync_to_async
 from django.db import transaction
 from django.utils import timezone
@@ -80,6 +82,11 @@ def _unlink_by_chat(chat_id: int) -> int:
     )
 
 
+START_KEYBOARD = ReplyKeyboardMarkup(
+    keyboard=[[KeyboardButton(text="📱 Raqamni yuborish", request_contact=True)], [KeyboardButton(text="📚 Kutubxona")]],
+    resize_keyboard=True,
+)
+
 CONTACT_KEYBOARD = ReplyKeyboardMarkup(
     keyboard=[[KeyboardButton(text="📱 Raqamni yuborish", request_contact=True)]],
     resize_keyboard=True, one_time_keyboard=True,
@@ -125,8 +132,64 @@ async def contact_shared(message: Message):
         await message.answer("Bu raqam saytda kiritilgan raqamga mos kelmadi. Saytda raqamni tekshirib, qaytadan boshlang.",
                              reply_markup=main_menu_keyboard())
     else:
-        await message.answer("Tasdiqlanadigan raqam topilmadi. Saytda raqamingizni kiritib, «Telegram orqali tasdiqlash»ni bosing.",
-                             reply_markup=main_menu_keyboard())
+        # no sign-in waiting on the site: the number finds the account itself
+        await _give_login(message, c)
+
+
+@sync_to_async
+def _account(chat_id, phone, contact_user_id, from_user_id, username):
+    from accounts.bot_access import account_for_contact, login_message
+
+    status, user, password = account_for_contact(chat_id, phone, contact_user_id, from_user_id, username)
+    return status, (login_message(user, password) if status in ('login', 'new') else None)
+
+
+NEW_PASSWORD = 'newpw'
+NEW_PASSWORD_MARKUP = InlineKeyboardMarkup(inline_keyboard=[[
+    InlineKeyboardButton(text="🔑 Yangi vaqtinchalik parol", callback_data=NEW_PASSWORD),
+]])
+
+ACCOUNT_REPLIES = {
+    'none': "Bu raqam platformadagi hech bir akkauntga biriktirilmagan. Ma'muriyatga murojaat qiling — "
+            "akkauntingizga shu raqamni yozib qo'yishadi.",
+    'many': "Bu raqam bir nechta akkauntda turibdi. Ma'muriyatga murojaat qiling.",
+    'pending': "Akkauntingiz hali tasdiqlanmagan. Ma'muriyat tasdiqlagach, qayta urinib ko'ring.",
+    'elsewhere': "Akkauntingiz boshqa Telegram akkauntiga ulangan. O'sha Telegram'dan foydalaning "
+                 "yoki ma'muriyatga murojaat qiling.",
+}
+
+
+async def _give_login(message: Message, c):
+    status, text = await _account(message.chat.id, c.phone_number, c.user_id,
+                                  message.from_user.id if message.from_user else None,
+                                  message.from_user.username if message.from_user else None)
+    if status == 'not_own':
+        await message.answer("Faqat o'zingizning raqamingizni yuboring — «📱 Raqamni yuborish» tugmasi orqali.",
+                             reply_markup=CONTACT_KEYBOARD, parse_mode=None)
+    elif text:
+        # the menu first (it replaces the contact button), then the login
+        await message.answer("Hisobingiz shu Telegram'ga ulandi ✅", reply_markup=main_menu_keyboard(), parse_mode=None)
+        await message.answer(text, parse_mode=None, reply_markup=NEW_PASSWORD_MARKUP if status == 'login' else None)
+    else:
+        await message.answer(ACCOUNT_REPLIES.get(status, "Akkaunt topilmadi."), reply_markup=main_menu_keyboard(),
+                             parse_mode=None)
+
+
+@sync_to_async
+def _new_password(chat_id):
+    from accounts.bot_access import login_message, new_password_for_chat
+
+    user, password = new_password_for_chat(chat_id)
+    return login_message(user, password) if user else None
+
+
+@router.callback_query(F.data == NEW_PASSWORD)
+async def new_password(query: CallbackQuery):
+    text = await _new_password(query.message.chat.id) if query.message else None
+    await query.answer()
+    if query.message:
+        await query.message.edit_reply_markup(reply_markup=None)
+        await query.message.answer(text or "Bu Telegram hech bir akkauntga ulanmagan.", parse_mode=None)
 
 
 @router.message(CommandStart(deep_link=True))
@@ -171,10 +234,11 @@ async def start_plain(message: Message):
         )
         return
     await message.answer(
-        "Salom! Bu KO'RAGONIY EDU platformasining rasmiy boti.\n\n"
-        "Hisobingizni ulash uchun platformada «Telegramni ulash» tugmasini bosing.\n\n"
-        "Ota-onalar: o'qituvchi bergan farzandingiz kodini shu yerga yuboring.",
-        reply_markup=main_menu_keyboard(),
+        "Assalomu alaykum! Bu kuragoniy.uz — KO'RAGONIY EDU platformasining rasmiy boti.\n\n"
+        "👩‍🏫 O'qituvchilar: pastdagi «📱 Raqamni yuborish» tugmasini bosing. Raqamingiz platformadagi "
+        "tasdiqlangan akkauntga tegishli bo'lsa, login va parolingizni shu yerga yuboramiz.\n\n"
+        "👨‍👩‍👧 Ota-onalar: o'qituvchi bergan farzandingiz kodini yuboring.",
+        reply_markup=START_KEYBOARD, parse_mode=None,
     )
 
 

@@ -273,6 +273,8 @@ class UserSession(models.Model):
     # The browser's User-Agent Client Hints (model, platform version…) —
     # common/useragent.py turns them into "Samsung Galaxy A52 · Android 13".
     device = models.JSONField(default=dict, blank=True)
+    # «Eslab qolish»: 30 days, no idle limit; else 24 hours, 12 idle
+    remember = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     last_seen_at = models.DateTimeField(auto_now_add=True)
     revoked_at = models.DateTimeField(null=True, blank=True)

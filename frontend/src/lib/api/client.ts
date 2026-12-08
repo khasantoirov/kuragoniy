@@ -1,7 +1,7 @@
 import axios, { isAxiosError, type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 
 import { IS_ADMIN_HOST, panelSendsFan } from '@/lib/adminHost'
-import { idleMs } from '@/lib/auth/idle'
+import { idleMs, setRemembered } from '@/lib/auth/idle'
 import { deviceHeader, deviceReady } from '@/lib/device'
 import { useViewAsUser, viewAsHeaderFor, viewAsUserHeaderFor } from '@/lib/viewAs'
 import { useUIStore } from '@/store/uiStore'
@@ -86,7 +86,11 @@ async function refreshAccessToken(): Promise<string | null> {
 }
 
 api.interceptors.response.use(
-  (res) => res,
+  (res) => {
+    // a sign-in or refresh says what kind of session it is (lib/auth/idle.ts)
+    if (res.config.url?.includes('/auth/')) setRemembered((res.data as { remember?: unknown } | undefined)?.remember)
+    return res
+  },
   async (error: AxiosError) => {
     const original = error.config as InternalAxiosRequestConfig & { _retried?: boolean }
     if (error.response?.status === 401 && original && !original._retried && !original.url?.includes('/auth/')) {

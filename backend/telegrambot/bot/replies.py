@@ -71,7 +71,7 @@ async def relay_to_admins(message: Message):
                 "Savollar bo'yicha o'qituvchiga murojaat qiling. Boshqa farzandingiz kodini ham yuborishingiz mumkin. "
                 "To'xtatish: /stop", parse_mode=None)
             return
-        await message.answer("Hisobingiz ulanmagan. Avval platformada «Telegramni ulash» tugmasini bosing.\n\n"
+        await message.answer("Hisobingiz ulanmagan. /start bosib, «📱 Raqamni yuborish» tugmasi bilan raqamingizni yuboring.\n\n"
                              "Ota-onalar: o'qituvchi bergan farzandingiz kodini yuboring.", parse_mode=None)
         return
 

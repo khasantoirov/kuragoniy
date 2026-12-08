@@ -211,17 +211,21 @@ REST_FRAMEWORK = {
     'NUM_PROXIES': None,
 }
 
-# Security policy: the password is asked again at least once a day, and
-# after half an hour without any activity on the screen (the frontend's
-# idle tracker logs out; accounts/views.py RefreshView backs it up).
+# Session policy (owner, 2026-12-08: «Eslab qolish»ga bog'lash). With
+# «Eslab qolish» ticked (and in the Telegram mini app) a session lasts 30
+# days and never ends for idleness — a teacher's own phone. Without it: 24
+# hours at most, and 12 hours without touching the screen end it (the
+# frontend's idle tracker logs out; accounts/views.py RefreshView backs it
+# up) — a shared computer.
 SESSION_MAX_AGE = timedelta(hours=24)
-SESSION_IDLE_TIMEOUT = timedelta(minutes=30)
+SESSION_REMEMBER_MAX_AGE = timedelta(days=30)
+SESSION_IDLE_TIMEOUT = timedelta(hours=12)
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
     # No rotation (below), so a refresh token's expiry is fixed at sign-in:
     # this is the absolute session length.
-    'REFRESH_TOKEN_LIFETIME': SESSION_MAX_AGE,
+    'REFRESH_TOKEN_LIFETIME': SESSION_REMEMBER_MAX_AGE,
     # Rotation made every refresh token single-use (old one blacklisted the
     # moment a new one is issued). The refresh cookie is shared across every
     # tab/device on the same browser, so two tabs refreshing within

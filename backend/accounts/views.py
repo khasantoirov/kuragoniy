@@ -45,7 +45,7 @@ from notifications.models import Kind as NotifyKind
 from notifications.service import notify
 
 from .models import PasswordResetCode, TelegramLinkToken, User
-from .sessions import end_session, idle_window, session_for_token, start_session, touch_session
+from .sessions import end_session, idle_limit, idle_window, max_age, session_for_token, start_session, touch_session
 from .serializers import AdminUserSerializer, MeSerializer, UserSerializer
 
 REFRESH_COOKIE = settings.JWT_REFRESH_COOKIE_NAME
@@ -94,7 +94,8 @@ def _issue_tokens_response(user, request=None, *, remember=True, extra=None) -> 
     log_event('login_ok', actor=user, request=request)
     touch(user)
     start_session(user, refresh, request)
-    response = Response({'access': str(refresh.access_token), 'user': MeSerializer(user).data, **(extra or {})})
+    response = Response({'access': str(refresh.access_token), 'user': MeSerializer(user).data,
+                         'remember': bool(remember), **(extra or {})})
     _set_refresh_cookie(response, refresh)
     return response
 
@@ -254,18 +255,20 @@ class RefreshView(TokenRefreshView):
             self._end(parsed, session_for_token(parsed))
             return self._reject(*why)
 
-        # Absolute limit: tokens issued before the 24-hour policy carry a
-        # 30-day expiry, so the sign-in time decides, not just `exp`.
+        # Absolute limit: 30 days with «Eslab qolish», else 24 hours — the
+        # sign-in time decides, not just `exp`.
         session = session_for_token(parsed)
+        remember = bool(parsed.get(REMEMBER_CLAIM, True))
+        limit = max_age(remember)
         now = timezone.now()
         try:
             issued = datetime.fromtimestamp(int(parsed.get('iat')), tz=dt_timezone.utc)
         except (TypeError, ValueError):
             issued = None
-        if (issued is None or now - issued > settings.SESSION_MAX_AGE
-                or (session is not None and now - session.created_at > settings.SESSION_MAX_AGE)):
+        if (issued is None or now - issued > limit
+                or (session is not None and now - session.created_at > limit)):
             self._end(parsed, session)
-            return self._reject("Xavfsizlik uchun har 24 soatda login va parol bilan qaytadan kirish kerak.", 'expired')
+            return self._reject("Sessiya muddati tugadi — login va parol bilan qaytadan kiring.", 'expired')
 
         serializer = self.get_serializer(data={'refresh': refresh_raw})
         try:
@@ -277,14 +280,14 @@ class RefreshView(TokenRefreshView):
             return self._reject("Bu qurilmadagi seans yakunlangan, qaytadan kiring.", 'revoked')
         # Idle limit: the app reports how long the screen has been untouched;
         # a session nobody refreshed for that long was closed or asleep.
-        idle_limit = settings.SESSION_IDLE_TIMEOUT.total_seconds()
-        if self._client_idle_seconds(request) > idle_limit or (
-                session is not None and now - session.last_seen_at > idle_window()):
+        idle = idle_limit(remember)
+        if idle is not None and (self._client_idle_seconds(request) > idle.total_seconds() or (
+                session is not None and now - session.last_seen_at > idle_window())):
             self._end(parsed, session)
-            return self._reject("30 daqiqa faollik bo'lmagani uchun tizimdan chiqildi. Qaytadan kiring.", 'idle')
+            return self._reject("Uzoq vaqt faollik bo'lmagani uchun tizimdan chiqildi. Qaytadan kiring.", 'idle')
         touch_session(session, request)
 
-        response = Response({'access': serializer.validated_data['access']})
+        response = Response({'access': serializer.validated_data['access'], 'remember': remember})
         new_refresh = serializer.validated_data.get('refresh')
         if new_refresh:
             rotated = RefreshToken(new_refresh)

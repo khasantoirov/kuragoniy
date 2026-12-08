@@ -3,13 +3,13 @@ import { useTranslation } from 'react-i18next'
 
 import { IS_ADMIN_HOST, PANEL_ENABLED } from '@/lib/adminHost'
 import { PANEL_TICKET } from '@/lib/panelTicket'
-import { IN_TELEGRAM, tgInitData } from '@/lib/telegram'
+import { IN_TELEGRAM, markTgNotLinked, tgInitData } from '@/lib/telegram'
 import { useViewAs, useViewAsUser } from '@/lib/viewAs'
 import { api, refreshAccessToken, SESSION_ENDED_EVENT, setAccessToken } from '@/lib/api/client'
 import type { User } from '@/lib/api/types'
 import { clearHistory } from '@/lib/history'
 
-import { IDLE_LIMIT_MS, IDLE_WARN_MS, idleMs, markActive } from './idle'
+import { IDLE_WARN_MS, idleLimitMs, idleMs, markActive } from './idle'
 
 /** Why the app signed the user out — shown once on the login page. */
 export const LOGOUT_REASON_KEY = 'af-logout-reason'
@@ -89,8 +89,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           markActive(true)
           setAccessToken(res.data.access)
           setUser(res.data.user)
-        } catch {
+        } catch (err) {
           // not linked yet: the sign-in page, once (LoginPage says so)
+          const code = (err as { response?: { data?: { code?: string } } })?.response?.data?.code
+          if (code === 'not_linked') markTgNotLinked()
         }
       }
       setLoading(false)
@@ -131,8 +133,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(SESSION_ENDED_EVENT, onEnded)
   }, [])
 
-  // 30 minutes without touching the screen → signed out. The countdown
-  // warning shows for the last two minutes; any movement cancels it.
+  // Without «Eslab qolish»: 12 hours without touching the screen → signed
+  // out (the countdown shows for the last two minutes). With it: never.
   useEffect(() => {
     if (!userId) return
     markActive(true)
@@ -140,8 +142,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     for (const ev of ACTIVITY_EVENTS) window.addEventListener(ev, onActivity, { passive: true, capture: true })
     let ending = false
     const check = () => {
+      const limit = idleLimitMs()
+      if (limit == null) {
+        setIdleLeft(null)
+        return
+      }
       const idle = idleMs()
-      if (idle >= IDLE_LIMIT_MS) {
+      if (idle >= limit) {
         if (ending) return
         ending = true
         noteReason('idle')
@@ -155,7 +162,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         })
         return
       }
-      setIdleLeft(idle >= IDLE_LIMIT_MS - IDLE_WARN_MS ? Math.ceil((IDLE_LIMIT_MS - idle) / 1000) : null)
+      setIdleLeft(idle >= limit - IDLE_WARN_MS ? Math.ceil((limit - idle) / 1000) : null)
     }
     const id = setInterval(check, 1000)
     document.addEventListener('visibilitychange', check)

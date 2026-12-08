@@ -96,21 +96,40 @@ def test_refresh_fills_device_for_older_sessions(teacher):
     assert UserSession.objects.get(user=teacher).device == {'model': 'SM-A525F', 'pv': '14'}
 
 
-# ── 24-hour and 30-minute limits ────────────────────────────────────────
+# ── session length (owner, 2026-12-08: «Eslab qolish»ga bog'lash) ─────
+# Remembered (the default, and the mini app): 30 days, never ended for
+# idleness. Not remembered: 24 hours at most, 12 hours idle end it.
 
-def test_refresh_after_24_hours_requires_password(teacher):
+def _login_once(client, email, remember):
+    return client.post('/api/auth/login/', {'login': email.split('@')[0].lower(), 'password': 'testpass123',
+                                            'remember': remember}, format='json', HTTP_USER_AGENT=CHROME_WIN)
+
+
+def test_not_remembered_ends_after_24_hours(teacher):
     c = APIClient()
-    _login(c, teacher.email)
+    assert _login_once(c, teacher.email, False).data['remember'] is False
     UserSession.objects.filter(user=teacher).update(created_at=timezone.now() - timedelta(hours=25))
     r = c.post('/api/auth/refresh/')
     assert r.status_code == 401 and r.data['code'] == 'expired'
     assert UserSession.objects.get(user=teacher).revoked_at is not None
 
 
-def test_old_30_day_token_is_cut_at_24_hours(teacher):
+def test_remembered_lasts_30_days(teacher):
+    c = APIClient()
+    r = _login_once(c, teacher.email, True)
+    assert r.data['remember'] is True and int(r.cookies['refresh_token']['max-age']) == 30 * 24 * 3600
+    UserSession.objects.filter(user=teacher).update(created_at=timezone.now() - timedelta(days=20))
+    r = c.post('/api/auth/refresh/', {'idle': 3 * 24 * 3600}, format='json')   # days untouched: still in
+    assert r.status_code == 200 and r.data['remember'] is True
+    UserSession.objects.filter(user=teacher).update(created_at=timezone.now() - timedelta(days=31))
+    assert c.post('/api/auth/refresh/').data['code'] == 'expired'
+
+
+def test_old_token_is_cut_by_its_sign_in_time(teacher):
     from rest_framework_simplejwt.tokens import RefreshToken
 
     token = RefreshToken.for_user(teacher)
+    token['rmb'] = False
     token.set_iat(at_time=timezone.now() - timedelta(hours=30))
     c = APIClient()
     c.cookies['refresh_token'] = str(token)
@@ -118,26 +137,31 @@ def test_old_30_day_token_is_cut_at_24_hours(teacher):
     assert r.status_code == 401 and r.data['code'] == 'expired'
 
 
-def test_cookie_lasts_24_hours(teacher):
-    r = _login(APIClient(), teacher.email)
-    assert int(r.cookies['refresh_token']['max-age']) == 24 * 3600
+def test_not_remembered_cookie_is_a_browser_session(teacher):
+    r = _login_once(APIClient(), teacher.email, False)
+    assert not r.cookies['refresh_token']['max-age']
 
 
-def test_idle_reported_by_app_logs_out(teacher):
+def test_idle_reported_by_app_logs_out_when_not_remembered(teacher):
     c = APIClient()
-    _login(c, teacher.email)
-    assert c.post('/api/auth/refresh/', {'idle': 60}, format='json').status_code == 200
-    r = c.post('/api/auth/refresh/', {'idle': 31 * 60}, format='json')
+    _login_once(c, teacher.email, False)
+    assert c.post('/api/auth/refresh/', {'idle': 11 * 3600}, format='json').status_code == 200
+    r = c.post('/api/auth/refresh/', {'idle': 13 * 3600}, format='json')
     assert r.status_code == 401 and r.data['code'] == 'idle'
     assert c.post('/api/auth/refresh/').status_code == 401
 
 
-def test_session_silent_for_too_long_is_closed(teacher):
+def test_session_silent_for_too_long_is_closed_when_not_remembered(teacher):
     c = APIClient()
-    _login(c, teacher.email)
-    UserSession.objects.filter(user=teacher).update(last_seen_at=timezone.now() - timedelta(minutes=55))
+    _login_once(c, teacher.email, False)
+    UserSession.objects.filter(user=teacher).update(last_seen_at=timezone.now() - timedelta(hours=13))
     r = c.post('/api/auth/refresh/')
     assert r.status_code == 401 and r.data['code'] == 'idle'
+    # a remembered one is not
+    c2 = APIClient()
+    _login_once(c2, teacher.email, True)
+    UserSession.objects.filter(user=teacher, remember=True).update(last_seen_at=timezone.now() - timedelta(days=5))
+    assert c2.post('/api/auth/refresh/').status_code == 200
 
 
 # ── journal: past days are closed ───────────────────────────────────────

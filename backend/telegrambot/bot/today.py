@@ -28,7 +28,7 @@ def _answer_sync(chat_id: int) -> tuple[str | None, str | None]:
 async def todays_lessons(message: Message):
     text, link = await sync_to_async(_answer_sync)(message.chat.id)
     if text is None:
-        await message.answer("Hisobingiz ulanmagan. Avval platformada «Telegramni ulash» tugmasini bosing.")
+        await message.answer("Hisobingiz ulanmagan. /start bosib, «📱 Raqamni yuborish» tugmasi bilan raqamingizni yuboring.")
         return
     markup = InlineKeyboardMarkup(inline_keyboard=[[
         InlineKeyboardButton(text="📅 Jadvalni ochish", web_app=WebAppInfo(url=link)),
