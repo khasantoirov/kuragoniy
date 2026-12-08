@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { IS_ADMIN_HOST, PANEL_ENABLED } from '@/lib/adminHost'
 import { PANEL_TICKET } from '@/lib/panelTicket'
-import { IN_TELEGRAM, markTgNotLinked, tgInitData } from '@/lib/telegram'
+import { IN_TELEGRAM, markTgNotLinked, tgInitData, tgUserId } from '@/lib/telegram'
 import { useViewAs, useViewAsUser } from '@/lib/viewAs'
 import { api, refreshAccessToken, SESSION_ENDED_EVENT, setAccessToken } from '@/lib/api/client'
 import type { User } from '@/lib/api/types'
@@ -75,14 +75,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
       const token = await refreshAccessToken()
+      let signedIn = false
       if (token) {
         try {
-          await refreshMe()
+          const me = await refreshMe()
+          signedIn = true
+          // The mini app keeps one storage for every Telegram account on the
+          // phone: a session that isn't this Telegram's account ends here, and
+          // this Telegram's own account signs in instead (owner, 2026-12-08).
+          const tgId = tgUserId()
+          if (tgId && !me.viewing && me.telegram_chat_id !== tgId) {
+            await api.post('/auth/logout/').catch(() => {})
+            setAccessToken(null)
+            setUser(null)
+            clearHistory()
+            useViewAsUser.getState().clear()
+            useViewAs.getState().stop()
+            signedIn = false
+          }
         } catch {
           setAccessToken(null)
           setUser(null)
         }
-      } else if (IN_TELEGRAM && tgInitData()) {
+      }
+      if (!signedIn && IN_TELEGRAM && tgInitData()) {
         // the mini app: the account linked to this Telegram, no password
         try {
           const res = await api.post('/auth/telegram/', { init_data: tgInitData() })

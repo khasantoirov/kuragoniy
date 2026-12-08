@@ -101,6 +101,18 @@ export function tgInitData(): string {
   return tgNow()?.initData ?? ''
 }
 
+/** The Telegram user's id from the launch data (null outside Telegram).
+ *  Only compared with the signed-in account; the server checks the
+ *  signature itself whenever initData signs someone in. */
+export function tgUserId(): number | null {
+  try {
+    const id = JSON.parse(new URLSearchParams(tgInitData()).get('user') || 'null')?.id
+    return typeof id === 'number' ? id : null
+  } catch {
+    return null
+  }
+}
+
 function cssColor(name: string, fallback: string): string {
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
   return /^#[0-9a-f]{6}$/i.test(v) ? v : fallback
