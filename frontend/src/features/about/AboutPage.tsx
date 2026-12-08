@@ -87,7 +87,7 @@ function SteamCard() {
 }
 
 /** The developer: a link to his Telegram, not a block of its own (owner, 2026-12-08). */
-const DEV_URL = 'https://t.me/Muhandis_D'
+const DEV_URL = 'https://t.me/HasanToirov'
 
 export function AboutPage() {
   const { t } = useTranslation()
