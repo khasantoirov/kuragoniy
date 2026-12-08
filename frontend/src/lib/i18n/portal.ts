@@ -1529,6 +1529,12 @@ const ru: Record<string, string> = {
   "Biz bilan bog'laning": "Свяжитесь с нами",
   "Fizika": "Физика",
   "STEAM / Robototexnika": "STEAM / Робототехника",
+  // Jadval maktablari, bildirishnomalar (2026-12-08)
+  "faqat ko'rish uchun": "только просмотр",
+  "Sizga hali maktab biriktirilmagan — ma'muriyatga ayting, ular biriktirgach shu yerda chiqadi.": "Вам ещё не назначена школа — сообщите администрации; после назначения она появится здесь.",
+  "Ro'yxatda sizga biriktirilgan maktablar. Kerakli maktab yo'q bo'lsa, ma'muriyatga ayting.": "В списке — назначенные вам школы. Если нужной нет, сообщите администрации.",
+  "Telegram ichida brauzer bildirishnomalari ishlamaydi. Xabarlar @kuragoniybot orqali keladi — qaysilari kelishini pastdagi «Telegram» ustunida tanlang.": "Внутри Telegram браузерные уведомления не работают. Сообщения приходят через @kuragoniybot — выберите, какие именно, в столбце «Telegram» ниже.",
+  "Bu brauzer bildirishnomalarni qo'llab-quvvatlamaydi. Xabarlarni Telegram orqali oling — pastdagi «Telegram» ustunida tanlang.": "Этот браузер не поддерживает уведомления. Получайте сообщения через Telegram — выберите их в столбце «Telegram» ниже.",
 }
 
 const en: Record<string, string> = {
@@ -3047,6 +3053,12 @@ const en: Record<string, string> = {
   "Biz bilan bog'laning": "Contact us",
   "Fizika": "Physics",
   "STEAM / Robototexnika": "STEAM / Robotics",
+  // Jadval maktablari, bildirishnomalar (2026-12-08)
+  "faqat ko'rish uchun": "view only",
+  "Sizga hali maktab biriktirilmagan — ma'muriyatga ayting, ular biriktirgach shu yerda chiqadi.": "No school is assigned to you yet — ask the administration; it will appear here once assigned.",
+  "Ro'yxatda sizga biriktirilgan maktablar. Kerakli maktab yo'q bo'lsa, ma'muriyatga ayting.": "The list shows the schools assigned to you. If one is missing, ask the administration.",
+  "Telegram ichida brauzer bildirishnomalari ishlamaydi. Xabarlar @kuragoniybot orqali keladi — qaysilari kelishini pastdagi «Telegram» ustunida tanlang.": "Browser notifications don't work inside Telegram. Messages come through @kuragoniybot — choose which ones in the «Telegram» column below.",
+  "Bu brauzer bildirishnomalarni qo'llab-quvvatlamaydi. Xabarlarni Telegram orqali oling — pastdagi «Telegram» ustunida tanlang.": "This browser doesn't support notifications. Get messages through Telegram — choose them in the «Telegram» column below.",
 }
 
 i18n.addResourceBundle('ru', 'translation', ru, true, false)

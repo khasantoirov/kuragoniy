@@ -11,6 +11,11 @@ import { playSound, SOUND_LABELS } from '@/features/notifications/sounds'
 import { PageHead } from '@/features/portal/ui'
 import { IC } from '@/icons'
 import { getPushState, isPushSupported, subscribeToPush, type PushState } from '@/lib/push/subscribe'
+import { IN_TELEGRAM } from '@/lib/telegram'
+
+// Telegram's in-app view and some phone browsers have no web notifications
+// at all: the section says so instead of a switch that only errors.
+const POPUPS_HERE = typeof Notification !== 'undefined' && !IN_TELEGRAM
 
 const MAX_CUSTOM_BYTES = 300 * 1024
 const SOUND_KEYS: SoundKey[] = ['bell', 'short', 'alert', 'signal', 'soft', 'custom', 'none']
@@ -168,6 +173,14 @@ export function NotificationSettingsPage() {
       <section className="panel">
         <h3 className="panel__title">{t('Brauzer bildirishnomalari')}</h3>
         <p className="prose prose--note">{t('Qalqib chiquvchi xabarlar va ovoz — faqat shu qurilmada saqlanadi')}</p>
+        {!POPUPS_HERE ? (
+          <p className="sfoot sfoot--box">
+            {IC.info}
+            <span>{IN_TELEGRAM
+              ? t("Telegram ichida brauzer bildirishnomalari ishlamaydi. Xabarlar @kuragoniybot orqali keladi — qaysilari kelishini pastdagi «Telegram» ustunida tanlang.")
+              : t("Bu brauzer bildirishnomalarni qo'llab-quvvatlamaydi. Xabarlarni Telegram orqali oling — pastdagi «Telegram» ustunida tanlang.")}</span>
+          </p>
+        ) : (<>
         <div className="slist">
           <Row icon={IC.bell} tone="#f59e0b" title={t('Qalqib chiquvchi bildirishnomalar')} sub={t("Tab fonda bo'lganda ham xabar ko'rsatiladi")}>
             <Switch on={device.popup && popupsAllowed()} onChange={togglePopup} label={t('Qalqib chiquvchi bildirishnomalar')} />
@@ -197,6 +210,7 @@ export function NotificationSettingsPage() {
             <span>{t("Telefonda xabar ilova ochiq turganda ko'rsatiladi. Ilova yopiq bo'lganda ham olish uchun «Push»ni yoqing (iPhone'da avval saytni «Bosh ekranga qo'shing»).")}</span>
           </p>
         )}
+        </>)}
       </section>
 
       <section className="panel">

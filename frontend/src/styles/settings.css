@@ -1335,3 +1335,36 @@ html[data-device="mobile"] .totop { right: calc(var(--frame-l, 0px) + 16px); }
     }
   }
 }
+
+/* ── Brauzer bildirishnomalari where there are none (Telegram's in-app
+   view): one plain note in place of the switches ── */
+.sfoot--box { margin: 4px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--rule-2); color: var(--ink-2); font-size: 13.5px; }
+
+/* ── Sozlamalar on a phone (owner, 2026-12-08: tabs cut off at the edge
+   looked broken): the four pages as a 2×2 grid, the profile's sections in
+   two columns (an odd last one takes the row) — nothing past the edge ── */
+@media (max-width: 560px) {
+  .seg.settabs, .seg.settabs[data-fade] {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; overflow: visible;
+    -webkit-mask-image: none; mask-image: none; animation: none;
+  }
+  .settabs .seg__b { justify-content: center; min-width: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ptabs[class] {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; overflow: visible;
+    -webkit-mask-image: none; mask-image: none; animation: none;
+  }
+  .ptabs[class] .ptab { justify-content: center; text-align: center; white-space: normal; line-height: 1.25; padding: 10px 8px; }
+  .ptabs[class] .ptab:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+  /* Integratsiyalar › Telegram: the name in one line, the status under it,
+     the buttons in an even grid (the main one across) */
+  .icard__head { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 12px; row-gap: 8px; align-items: center; }
+  .icard__logo { grid-row: span 2; align-self: start; width: 44px; height: 44px; border-radius: 12px; }
+  .icard__logo .svic { width: 22px; height: 22px; }
+  .icard__head .itag { grid-column: 2; justify-self: start; }
+  .icard__t { font-size: 16px; }
+  .icard__body .tgbox__acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .icard__body .tgbox__acts .btn { width: 100%; justify-content: center; }
+  .icard__body .tgbox__acts > :first-child,
+  .icard__body .tgbox__acts > :last-child:nth-child(2) { grid-column: 1 / -1; }
+}
