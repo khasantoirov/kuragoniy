@@ -7,70 +7,197 @@
 
 .hh { display: grid; gap: 18px; min-width: 0; }
 
-/* ── the hero ── */
+/* ── the hero ──
+   2026-12-08 (egasi: «ko'k oyna juda xunuk»): fan rangidan qurilgan to'q,
+   chuqur fon, chap yuqorida xira millimetrli to'r (fizika daftari), o'ngda
+   logoning firuza rangidagi yumshoq nur. Raqamlar bitta shisha panelda,
+   ostida haftalik reja chizig'i. «Keyingi dars» kartasi ham shu oiladan:
+   shisha yuza, oq matn, asosiy tugma oq. */
 .hh-hero {
+  --hero-a: color-mix(in srgb, var(--pick) 72%, #06102a);
+  --hero-b: color-mix(in srgb, var(--pick) 46%, #040b1f);
+  --glass: rgba(255, 255, 255, .10);
+  --glass-line: rgba(255, 255, 255, .18);
+  --on-2: rgba(255, 255, 255, .86); /* secondary text on the hero */
   position: relative; overflow: hidden; isolation: isolate;
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: 20px; align-items: stretch;
-  padding: 26px 28px; border-radius: 22px; color: #fff;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 24px; align-items: stretch;
+  padding: 24px; border-radius: 24px; color: #fff;
   background:
-    radial-gradient(circle at 92% -10%, rgba(255,255,255,.22) 0 120px, transparent 121px),
-    radial-gradient(circle at 70% 120%, rgba(255,255,255,.10) 0 160px, transparent 161px),
-    linear-gradient(135deg, color-mix(in srgb, var(--pick) 88%, #0b1220), color-mix(in srgb, var(--pick) 62%, #0b1220));
-  box-shadow: 0 18px 40px -24px color-mix(in srgb, var(--pick) 80%, transparent);
+    radial-gradient(90% 120% at 0% 0%, rgba(255, 255, 255, .14), transparent 55%),
+    radial-gradient(60% 90% at 100% 100%, color-mix(in srgb, #4fd8f5 24%, transparent), transparent 65%),
+    linear-gradient(135deg, var(--hero-a), var(--hero-b));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 24px 48px -30px color-mix(in srgb, var(--pick) 85%, #000);
+  animation: hh-in .5s cubic-bezier(.32, .72, 0, 1) both;
 }
-.hh-hero__main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.hh-hero__date { margin: 0; font-size: 14px; font-weight: 500; opacity: .85; }
-.hh-hero__hi { margin: 2px 0 0; font: 700 30px/1.15 var(--f-display, inherit); letter-spacing: -.01em; color: #fff; }
+[data-theme="dark"] .hh-hero {
+  --hero-a: color-mix(in srgb, var(--pick) 52%, #06102a);
+  --hero-b: color-mix(in srgb, var(--pick) 30%, #040b1f);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 0 0 1px rgba(255, 255, 255, .06);
+}
+/* graph paper, fading out towards the card */
+.hh-hero::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, .07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .07) 1px, transparent 1px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(110% 100% at 0% 0%, #000 15%, transparent 70%);
+  mask-image: radial-gradient(110% 100% at 0% 0%, #000 15%, transparent 70%);
+}
+.hh-hero__main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.hh-hero__top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .hh-hero__fan {
-  display: inline-flex; align-items: center; gap: 7px; align-self: flex-start; margin: 6px 0 0;
-  padding: 5px 12px 5px 9px; border-radius: 999px; background: rgba(255,255,255,.16);
-  font-size: 13px; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px 4px 8px; border-radius: 999px;
+  background: var(--glass); box-shadow: inset 0 0 0 1px var(--glass-line); font-size: 12.5px; font-weight: 600;
 }
-.hh-hero__fan .svic { width: 17px; height: 17px; }
-.hh-stats { display: flex; flex-wrap: wrap; gap: 10px; margin: auto 0 0; padding: 14px 0 0; list-style: none; }
-.hh-stats li {
-  display: flex; flex-direction: column; gap: 2px; min-width: 92px; padding: 10px 14px;
-  border-radius: 14px; background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.16);
-}
-.hh-stats b { font: 700 22px/1 var(--f-display, inherit); font-variant-numeric: tabular-nums; }
-.hh-stats span { font-size: 12px; opacity: .85; }
+.hh-hero__fan .svic { width: 15px; height: 15px; }
+.hh-hero__date { margin: 0; font-size: 13.5px; font-weight: 500; color: var(--on-2); }
+.hh-hero__hi { margin: 2px 0 0; font: 700 30px/1.15 var(--f-display, inherit); letter-spacing: -.015em; color: #fff; text-wrap: balance; }
 
-/* the lesson on now / next */
-.hh-spot {
-  display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 18px;
-  border-radius: 18px; background: rgba(255,255,255,.96); color: var(--ink, #1f2937);
-  box-shadow: 0 10px 30px -18px rgba(0,0,0,.6);
+/* the strip and the figures sit at the bottom, level with the card's foot */
+.hh-hero__data { display: grid; gap: 16px; margin-top: auto; padding-top: 8px; }
+
+/* today at a glance: a segment per lesson */
+.hh-strip { display: grid; gap: 8px; animation: hh-in .5s .08s cubic-bezier(.32, .72, 0, 1) both; }
+.hh-strip__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 12.5px; font-weight: 600; color: var(--on-2); }
+.hh-strip__head b { color: #fff; font-variant-numeric: tabular-nums; }
+.hh-strip__row { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.hh-strip__row li { display: grid; gap: 6px; flex: 1 1 0; min-width: 0; }
+.hh-strip__row i { position: relative; display: block; height: 8px; border-radius: 99px; background: rgba(255, 255, 255, .16); overflow: hidden; }
+.hh-strip__row em { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: #ff6b70; transition: width 1s linear; }
+.hh-strip__row span { overflow: hidden; font-size: 11.5px; font-weight: 600; color: var(--on-2); font-variant-numeric: tabular-nums; text-overflow: clip; white-space: nowrap; }
+.hh-strip__row .is-done i { background: rgba(255, 255, 255, .88); }
+.hh-strip__row .is-done span { opacity: .7; }
+.hh-strip__row .is-now i { background: rgba(255, 107, 112, .28); box-shadow: 0 0 0 3px rgba(255, 107, 112, .18); }
+.hh-strip__row .is-now span { color: #fff; }
+.hh-strip__row .is-next i { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .75); }
+.hh-strip__row .is-next span { color: #fff; }
+
+/* the figures: one glass panel, the week's progress under them */
+.hh-stats {
+  display: grid; gap: 14px; padding: 14px 16px;
+  border-radius: 18px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--glass-line);
 }
-[data-theme="dark"] .hh-spot { background: var(--surface); }
+.hh-stats__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.hh-stats__row li {
+  display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 0 14px;
+  animation: hh-in .5s cubic-bezier(.32, .72, 0, 1) both;
+}
+.hh-stats__row li:first-child { padding-left: 0; }
+.hh-stats__row li + li { border-left: 1px solid var(--glass-line); }
+.hh-stats__row li:nth-child(1) { animation-delay: .10s; }
+.hh-stats__row li:nth-child(2) { animation-delay: .16s; }
+.hh-stats__row li:nth-child(3) { animation-delay: .22s; }
+.hh-stats__row b { font: 700 26px/1 var(--f-display, inherit); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.hh-stats__row b small { margin-left: 1px; font-size: 16px; font-weight: 600; color: var(--on-2); }
+.hh-stats__row span { overflow: hidden; font-size: 12.5px; font-weight: 500; color: var(--on-2); text-overflow: ellipsis; white-space: nowrap; }
+.hh-week { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 600; color: var(--on-2); }
+.hh-week > span:first-child { white-space: nowrap; }
+.hh-week__bar { flex: 1; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, .16); overflow: hidden; }
+.hh-week__bar i {
+  display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #7fe3fa, #fff);
+  transform-origin: left; animation: hh-grow .9s .25s cubic-bezier(.32, .72, 0, 1) both;
+}
+.hh-week b { min-width: 34px; text-align: right; color: #fff; font-variant-numeric: tabular-nums; }
+
+/* the lesson on now / next: glass on the hero, the journal as the one white button */
+.hh-spot {
+  display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 18px;
+  border-radius: 20px; color: #fff;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .07));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2), inset 0 1px 0 rgba(255, 255, 255, .28), 0 18px 36px -22px rgba(2, 8, 30, .65);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  animation: hh-in .55s .06s cubic-bezier(.32, .72, 0, 1) both;
+}
 .hh-spot--loading { justify-content: center; }
+.hh-spot--loading .skeleton { opacity: .35; }
+.hh-spot__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .hh-spot__badge {
   display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
   padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .02em;
-  color: var(--pick); background: color-mix(in srgb, var(--pick) 12%, transparent);
+  color: #fff; background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2);
 }
 .hh-spot__badge .svic { width: 14px; height: 14px; }
-.hh-spot.is-now .hh-spot__badge { color: #fff; background: #e5484d; }
+.hh-spot.is-now .hh-spot__badge { background: #e5484d; box-shadow: 0 4px 12px -4px rgba(229, 72, 77, .7); }
 .hh-pulse { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: hh-pulse 1.4s ease-in-out infinite; }
 @keyframes hh-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
-.hh-spot__when { margin: 2px 0 0; font-size: 13px; font-weight: 600; color: var(--ink-2); }
-.hh-spot__title { display: flex; flex-direction: column; gap: 2px; margin: 0; font: 700 24px/1.15 var(--f-display, inherit); color: var(--ink); }
-.hh-spot__title small { font: 500 13px/1.35 var(--f-body, inherit); color: var(--ink-3); }
-.hh-spot__lesson {
-  display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 12px; margin-top: 2px;
-  border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); color: var(--ink);
-  font: 600 14px/1.3 var(--f-body, inherit); text-align: left; cursor: pointer;
-}
-.hh-spot__lesson span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hh-spot__lesson .svic { flex: none; width: 18px; height: 18px; color: var(--pick); }
-.hh-spot__lesson:hover { border-color: var(--pick); }
-.hh-spot__btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 7px; margin-top: auto;
-  height: 40px; padding: 0 14px; border: 0; border-radius: 12px; cursor: pointer;
-  background: var(--pick); color: #fff; font: 600 14px/1 var(--f-body, inherit);
-}
-.hh-spot__btn .svic { width: 17px; height: 17px; }
+.hh-spot__day { font-size: 13px; font-weight: 600; color: var(--on-2); }
+.hh-spot__title { display: flex; flex-direction: column; gap: 2px; margin: 0; font: 700 24px/1.15 var(--f-display, inherit); color: #fff; }
+.hh-spot__title small { font: 500 13px/1.35 var(--f-body, inherit); color: var(--on-2); }
 .hh-spot--quiet { justify-content: center; }
 .hh-spot--quiet .hh-spot__title { font-size: 19px; }
+
+/* the countdown: every number with its unit */
+.hh-cd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-top: 2px; }
+.hh-cd__digits { display: inline-flex; align-items: baseline; gap: 12px; }
+.hh-cd__g { display: inline-flex; align-items: baseline; }
+.hh-cd__d {
+  display: inline-block; font: 800 38px/1 var(--f-display, inherit); font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+  animation: hh-tick .38s cubic-bezier(.32, .72, 0, 1);
+}
+.hh-cd__u { margin-left: 4px; font-size: 14px; font-weight: 600; color: var(--on-2); }
+.hh-cd__lb { font-size: 13px; font-weight: 600; color: var(--on-2); }
+@keyframes hh-tick { from { transform: translateY(-45%); opacity: 0; } to { transform: none; opacity: 1; } }
+.hh-spot__prog { display: block; height: 5px; border-radius: 99px; background: rgba(255, 255, 255, .18); overflow: hidden; }
+.hh-spot__prog i { display: block; height: 100%; border-radius: inherit; background: #ff6b70; transition: width 1s linear; }
+
+.hh-spot__chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hh-spot__cls { margin-right: 4px; font: 800 22px/1.1 var(--f-display, inherit); letter-spacing: -.01em; color: #fff; }
+.hh-spot__chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px;
+  background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14);
+  font-size: 13px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums;
+}
+.hh-spot__chip .svic { width: 14px; height: 14px; opacity: .85; }
+.hh-spot__school { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--on-2); }
+.hh-spot__school .svic { width: 15px; height: 15px; flex: none; }
+.hh-spot__lesson {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; margin-top: 2px;
+  border: 1px solid rgba(255, 255, 255, .16); border-radius: 12px; background: rgba(255, 255, 255, .08); color: #fff;
+  font: 600 14px/1.3 var(--f-body, inherit); text-align: left; cursor: pointer; transition: background-color .15s, border-color .15s;
+}
+.hh-spot__lesson span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hh-spot__lesson .svic { flex: none; width: 18px; height: 18px; color: #fff; opacity: .9; }
+.hh-spot__lesson:hover { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .3); }
+.hh-spot__btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: auto;
+  height: 44px; padding: 0 16px; border: 0; border-radius: 12px; cursor: pointer;
+  background: #fff; color: var(--hero-a); font: 700 14.5px/1 var(--f-body, inherit);
+  box-shadow: 0 8px 18px -10px rgba(2, 8, 30, .6); transition: transform .15s, box-shadow .15s;
+}
+.hh-spot__btn .svic { width: 18px; height: 18px; }
+.hh-spot__btn:hover { transform: translateY(-1px); box-shadow: 0 12px 24px -12px rgba(2, 8, 30, .7); }
+.hh-spot__btn:active { transform: none; scale: .98; }
+.hh-spot__btn:focus-visible, .hh-spot__lesson:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+@keyframes hh-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes hh-grow { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .hh-hero, .hh-spot, .hh-strip, .hh-stats__row li, .hh-week__bar i, .hh-cd__d, .hh-pulse { animation: none; }
+  .hh-spot__btn, .hh-spot__lesson, .hh-strip__row em { transition: none; }
+}
+@media (max-width: 640px) {
+  .hh-hero { gap: 14px; padding: 16px; border-radius: 20px; }
+  .hh-hero__main { gap: 8px; }
+  .hh-hero__date { font-size: 12.5px; }
+  .hh-hero__hi { font-size: 22px; }
+  /* the top bar already names the window */
+  .hh-hero__fan { display: none; }
+  /* the day's timeline is right under the hero on a phone */
+  .hh-strip { display: none; }
+  .hh-hero__data { padding-top: 6px; }
+  .hh-stats { gap: 12px; padding: 12px 14px; border-radius: 16px; }
+  .hh-stats__row li { padding: 0 10px; }
+  .hh-stats__row b { font-size: 21px; }
+  .hh-stats__row b small { font-size: 14px; }
+  .hh-stats__row span { font-size: 11.5px; }
+  .hh-spot { padding: 14px; border-radius: 16px; }
+  .hh-spot__title { font-size: 21px; }
+  .hh-cd__d { font-size: 32px; }
+  .hh-spot__cls { font-size: 20px; }
+  .hh-spot__lesson span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+}
 
 /* ── the day and the sections ── */
 .hh-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr); gap: 18px; align-items: start; }
@@ -162,17 +289,6 @@
 }
 @media (max-width: 640px) {
   .hh { gap: 14px; }
-  .hh-hero { gap: 14px; padding: 18px 16px 16px; border-radius: 20px; }
-  .hh-hero__date { font-size: 13px; }
-  .hh-hero__hi { font-size: 24px; }
-  /* the top bar already names the window */
-  .hh-hero__fan { display: none; }
-  .hh-stats { gap: 8px; padding-top: 10px; }
-  .hh-stats li { flex: 1 1 0; min-width: 0; padding: 8px 10px; border-radius: 12px; }
-  .hh-stats b { font-size: 19px; }
-  .hh-stats span { font-size: 11.5px; }
-  .hh-spot { padding: 14px; border-radius: 16px; }
-  .hh-spot__title { font-size: 21px; }
   .hh-card { padding: 14px; border-radius: 16px; }
   .hh-tl__row { grid-template-columns: 46px 16px minmax(0, 1fr); gap: 0 8px; padding-bottom: 12px; }
   .hh-tl__row::before { left: calc(46px + 8px + 7px); }
@@ -201,34 +317,9 @@
   .hh-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* ── 2026-12-08 (egasi): ko'k oyna biroz ixchamroq; «Keyingi dars» —
-   jonli taymer (raqamlar iOS'dagidek sirpanib almashadi), sinf · xona ·
-   vaqt, maktab alohida qatorda, mavzu va jurnal; «Bugungi darslar» —
-   boshlanish/tugash aniq, sinf, xona, oxirida maktab, mavzu, jurnal. */
-.hh-hero { padding: 22px 24px; gap: 18px; }
-.hh-hero__hi { font-size: 26px; }
-.hh-stats li { padding: 8px 12px; }
-.hh-stats b { font-size: 19px; }
-.hh-spot { gap: 10px; padding: 16px 18px; }
-.hh-spot__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.hh-spot__day { font-size: 13px; font-weight: 600; color: var(--ink-2); }
-.hh-cd { display: flex; align-items: baseline; gap: 8px; }
-.hh-cd__digits { display: inline-flex; font: 800 34px/1 var(--f-display, inherit); font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: var(--ink); }
-.hh-cd__d { display: inline-block; animation: hh-tick .38s cubic-bezier(.32, .72, 0, 1); }
-.hh-cd__sep { opacity: .45; padding: 0 1px; }
-.hh-cd__lb { font-size: 13px; font-weight: 600; color: var(--ink-3); }
-.hh-spot.is-now .hh-cd__digits { color: #e5484d; }
-@keyframes hh-tick { from { transform: translateY(-45%); opacity: 0; } to { transform: none; opacity: 1; } }
-.hh-spot__prog { display: block; height: 5px; border-radius: 99px; background: var(--rule-2); overflow: hidden; }
-.hh-spot__prog i { display: block; height: 100%; border-radius: inherit; background: #e5484d; transition: width 1s linear; }
-.hh-spot__chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.hh-spot__cls { font: 800 22px/1.1 var(--f-display, inherit); color: var(--ink); margin-right: 4px; }
-.hh-spot__chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px;
-  background: var(--rule-2); font-size: 13px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.hh-spot__chip .svic { width: 14px; height: 14px; }
-.hh-spot__school { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--ink-3); }
-.hh-spot__school .svic { width: 15px; height: 15px; flex: none; }
-
+/* ── 2026-12-08 (egasi): «Bugungi darslar» — boshlanish/tugash aniq, sinf,
+   xona, oxirida maktab, mavzu, jurnal. (Ko'k oyna va «Keyingi dars»
+   kartasi yuqorida, «the hero» bo'limida.) */
 .hh-tl__row { animation: hh-rise .5s cubic-bezier(.32, .72, 0, 1) both; animation-delay: calc(var(--i, 0) * 60ms); }
 @keyframes hh-rise { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
 .hh-tl__time b { font-size: 16px; }
@@ -245,18 +336,8 @@
 }
 .hh-tl__journal .svic { width: 17px; height: 17px; }
 .hh-tl__journal:active { scale: .97; }
-@media (max-width: 640px) {
-  .hh-hero { padding: 16px; gap: 14px; border-radius: 20px; }
-  .hh-hero__hi { font-size: 22px; }
-  .hh-hero__date { font-size: 12.5px; }
-  .hh-stats { gap: 8px; padding-top: 10px; }
-  .hh-stats li { padding: 7px 10px; }
-  .hh-stats b { font-size: 17px; }
-  .hh-spot { padding: 14px; }
-  .hh-cd__digits { font-size: 30px; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .hh-cd__d, .hh-tl__row { animation: none; }
+  .hh-tl__row { animation: none; }
 }
 
 /* Holat belgisi («O'tildi», «Hozir», «Keyingi») sinf va xona bilan doim

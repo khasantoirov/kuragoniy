@@ -134,6 +134,7 @@ export function HomePage() {
     const end = minutesOf(s.time_to)
     return end != null && nowMin >= end
   }).length
+  const weekPct = weekCount ? Math.round((weekDone / weekCount) * 100) : 0
   const where = today.data?.place
   const links = LINKS.filter((l) => (!l.adminOnly || admin) && (!l.fizikaOnly || fan === 'fizika') && routeOn(l.view, on))
 
@@ -144,20 +145,37 @@ export function HomePage() {
     <section className="hh">
       <header className="hh-hero">
         <div className="hh-hero__main">
-          <p className="hh-hero__date">
-            {fmtDate}
-            {where?.chorak ? <span> · {where.chorak}-{t('chorak')}{where.week ? `, ${where.week}-${t('hafta')}` : ''}</span> : null}
-          </p>
+          <div className="hh-hero__top">
+            <span className="hh-hero__fan">
+              {IC[fan === 'fizika' ? 'atom' : 'robot']} {subjectLabel(fan, lang)}
+            </span>
+            <p className="hh-hero__date">
+              {fmtDate}
+              {where?.chorak ? <span> · {where.chorak}-{t('chorak')}{where.week ? `, ${where.week}-${t('hafta')}` : ''}</span> : null}
+            </p>
+          </div>
           <h1 className="hh-hero__hi">{t(greetingKey(now.getHours()))}, {firstName(user?.name ?? '')}!</h1>
-          <p className="hh-hero__fan">
-            {IC[fan === 'fizika' ? 'atom' : 'robot']} {subjectLabel(fan, lang)}
-          </p>
           {timetableOn && (
-            <ul className="hh-stats">
-              <li><b>{todayLessons.length}</b><span>{t('bugun dars')}</span></li>
-              <li><b>{weekCount}</b><span>{t('bu hafta')}</span></li>
-              <li><b>{weekDone}/{weekCount}</b><span>{t("o'tildi")}</span></li>
-            </ul>
+            <div className="hh-hero__data">
+              {showToday && <DayStrip slots={todayLessons} statuses={statuses} nowMin={nowMin} />}
+              <div className="hh-stats">
+                <ul className="hh-stats__row">
+                  <li><b>{todayLessons.length}</b><span>{t('bugun dars')}</span></li>
+                  <li><b>{weekCount}</b><span>{t('bu hafta')}</span></li>
+                  <li><b>{weekDone}<small>/{weekCount}</small></b><span>{t("o'tildi")}</span></li>
+                </ul>
+                {weekCount > 0 && (
+                  <div className="hh-week">
+                    <span>{t('Haftalik reja')}</span>
+                    <span className="hh-week__bar" role="progressbar" aria-label={t('Haftalik reja')}
+                      aria-valuemin={0} aria-valuemax={weekCount} aria-valuenow={weekDone}>
+                      <i style={{ width: `${weekPct}%` }} />
+                    </span>
+                    <b>{weekPct}%</b>
+                  </div>
+                )}
+              </div>
+            </div>
           )}
         </div>
         {timetableOn && (
@@ -239,8 +257,11 @@ function at(date: string | undefined, time: string | null): number | null {
   return new Date(y, m - 1, d, hh, mm).getTime()
 }
 
-/** A ticking countdown whose changing digits slide in (iOS-like). */
+/** A ticking countdown whose changing digits slide in (iOS-like). Each number
+ * carries its unit ("19 daq 09 s", "2 soat 05 daq"), so it never reads as a
+ * clock time the way "19:09" did (owner, 2026-12-08). */
 function Countdown({ to, label }: { to: number; label: string }) {
+  const { t } = useTranslation()
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1000)
@@ -250,15 +271,52 @@ function Countdown({ to, label }: { to: number; label: string }) {
   const h = Math.floor(left / 3600)
   const m = Math.floor((left % 3600) / 60)
   const sec = left % 60
-  const text = h ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
+  const pad = (n: number) => String(n).padStart(2, '0')
+  // 'soat' alone already means a lesson period ("3-soat"), hence own keys
+  const parts: [string, string][] = h
+    ? [[String(h), t('soatVaqt', { defaultValue: 'soat' })], [pad(m), t('daq')]]
+    : [[pad(m), t('daq')], [pad(sec), t('soniyaQisqa', { defaultValue: 's' })]]
+  const text = parts.map(([n, u]) => `${n} ${u}`).join(' ')
   return (
     <div className="hh-cd" role="timer" aria-label={`${label}: ${text}`}>
       <span className="hh-cd__digits" aria-hidden="true">
-        {[...text].map((ch, i) => (ch === ':'
-          ? <span key={`c${i}`} className="hh-cd__sep">:</span>
-          : <span key={`${i}-${ch}`} className="hh-cd__d">{ch}</span>))}
+        {parts.map(([n, u], g) => (
+          <span key={`${g}-${u}`} className="hh-cd__g">
+            {[...n].map((ch, i) => <span key={`${i}-${ch}`} className="hh-cd__d">{ch}</span>)}
+            <small className="hh-cd__u">{u}</small>
+          </span>
+        ))}
       </span>
       <span className="hh-cd__lb">{label}</span>
+    </div>
+  )
+}
+
+/** Today at a glance on the hero: a segment per lesson — taught, on now
+ * (filling up as it goes), next, later — with its start time. */
+function DayStrip({ slots, statuses, nowMin }: { slots: PlanSlot[]; statuses: Status[]; nowMin: number }) {
+  const { t } = useTranslation()
+  const done = statuses.filter((s) => s === 'done').length
+  return (
+    <div className="hh-strip">
+      <div className="hh-strip__head">
+        <span>{t('Bugungi kun')}</span>
+        <span><b>{done}/{slots.length}</b> {t("o'tildi")}</span>
+      </div>
+      <ol className="hh-strip__row">
+        {slots.map((s, i) => {
+          const st = statuses[i] ?? 'later'
+          const a = minutesOf(s.time_from)
+          const b = minutesOf(s.time_to)
+          const fill = st === 'now' && a != null && b != null && b > a ? Math.round(((nowMin - a) / (b - a)) * 100) : null
+          return (
+            <li key={s.period} className={`is-${st}`} title={[hm(s.time_from), s.class_name].filter(Boolean).join(' · ')}>
+              <i>{fill != null && <em style={{ width: `${Math.max(6, fill)}%` }} />}</i>
+              <span>{hm(s.time_from) || `${s.period}-${t('soat')}`}</span>
+            </li>
+          )
+        })}
+      </ol>
     </div>
   )
 }
