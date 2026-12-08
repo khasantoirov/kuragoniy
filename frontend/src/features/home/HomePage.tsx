@@ -46,7 +46,7 @@ const LINKS: { view: string; ic: keyof typeof IC; title: string; sub: string; to
 ]
 
 // the lab tile in the window's own words
-const LAB_SUB = { fizika: 'Virtual laboratoriya, videolar va materiallar', steam: 'Kerakli jihozlar, videolar va materiallar' } as const
+const LAB_SUB = { fizika: 'Virtual laboratoriya va simulyatsiyalar', steam: 'Kerakli jihozlar, videolar va materiallar' } as const
 
 const hm = (v: string | null) => (v ? v.slice(0, 5) : '')
 const minutesOf = (v: string | null) => {

@@ -39,4 +39,3 @@
 .labhub__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; border-top: 1px solid var(--rule-2); }
 .labhub__n { color: var(--ink-3); font-size: 12.5px; }
 .labhub__go { color: var(--logo-blue, var(--pick)); font-size: 13px; font-weight: 600; white-space: nowrap; }
-#lab-room { scroll-margin-top: 90px; }
