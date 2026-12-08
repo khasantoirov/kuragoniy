@@ -66,6 +66,10 @@ class SchoolViewSet(viewsets.ModelViewSet):
             )
         else:
             qs = qs.filter(is_active=True)
+        # ?teacher=me — only the schools this teacher is assigned to
+        # (SchoolTeacher): the timetable's school picker (owner, 2026-12-08)
+        if self.request.query_params.get('teacher') == 'me':
+            qs = qs.filter(pk__in=SchoolTeacher.objects.filter(teacher=self.request.user).values('school_id'))
         return qs
 
     def get_serializer_class(self):

@@ -44,11 +44,14 @@ interface TeacherRow {
 
 /** The partner schools to pick from (Hamkor maktablar, kept by the
  * administration); a teacher sees the active ones. */
-export function usePartnerSchools() {
+/** `mine`: only the schools the signed-in teacher is assigned to. */
+export function usePartnerSchools(mine = false) {
   return useQuery({
-    queryKey: ['schools', 'pick'],
+    queryKey: ['schools', 'pick', mine],
     queryFn: async () =>
-      (await api.get<Paginated<{ id: number; name: string; is_active?: boolean }>>('/schools/', { params: { page_size: 500 } })).data.results,
+      (await api.get<Paginated<{ id: number; name: string; is_active?: boolean }>>('/schools/', {
+        params: { page_size: 500, ...(mine ? { teacher: 'me' } : {}) },
+      })).data.results,
     staleTime: 5 * 60_000,
   })
 }

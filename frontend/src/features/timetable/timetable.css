@@ -170,3 +170,46 @@
   .bells__quick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .bells__fill { grid-column: 1 / -1; }
 }
+
+/* ── Barcha o'qituvchilar · Hammasi birga: one day at full size (owner,
+   2026-12-08: the whole week shrunk onto a phone was unreadable). Day
+   chips, today's marked; the soat column stays put while the teachers
+   scroll sideways. «Hafta» keeps the whole week table. ── */
+.ttday__bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 10px; }
+.ttday__bar .ttx__cap { margin: 0; }
+.ttday__bar .ttx__cap b { margin-right: 6px; font-weight: 700; color: var(--ink); }
+.ttday__days .seg__b { position: relative; min-width: 42px; justify-content: center; }
+.ttday__days .seg__b.is-today:not(.is-on)::after {
+  content: ''; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px;
+  border-radius: 50%; background: var(--pick);
+}
+.ttday { overflow-x: auto; border-radius: 10px; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.ttpage .ttday__t { width: 100%; table-layout: fixed; }
+.ttpage .ttday__t .ttday__fix { position: sticky; left: 0; z-index: 2; background: var(--surface); }
+.ttpage .ttday__t .tt__h { padding: 10px 8px; font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
+.ttpage .ttday__t .tt__c--free { height: 66px; }
+.ttpage .ttday__t .ttk { min-height: 60px; }
+.ttpage .ttday__t .ttk__m { white-space: normal; }
+
+@media (max-width: 760px) {
+  .ttday__bar { flex-direction: column; align-items: stretch; }
+  .ttday__days { display: flex; width: 100%; }
+  .ttday__days .seg__b { flex: 1 1 0; min-width: 0; padding-inline: 4px; }
+  .ttday__days .ttday__wk { flex: 1.7 1 0; }
+  .ttpage .ttday__t .tt__soat { font-size: 11px; }
+}
+
+/* the pickers on a phone: one under another, full width, the select's own
+   «Barcha …» says what it is; the view switch and «Yuklab olish» (an icon
+   here) share the last row */
+@media (max-width: 560px) {
+  .ttx__bar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ttx__f { position: relative; }
+  .ttx__fl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .ttx__f .input { height: 40px; font-size: 15px; }
+  .ttx__bar .ttx__acts { display: flex; gap: 8px; }
+  .ttx__bar .ttx__acts .seg { display: flex; flex: 1 1 auto; min-width: 0; }
+  .ttx__bar .ttx__acts .seg .seg__b { flex: 1 1 0; min-width: 0; justify-content: center; }
+  .ttx__bar .ttx__acts .btnlbl { display: none; }
+  .ttx__bar .ttx__acts .btn { flex: none; width: 40px; height: 40px; padding: 0; justify-content: center; }
+}

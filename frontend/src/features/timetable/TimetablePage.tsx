@@ -33,6 +33,9 @@ import './timetable.css'
 // grid instead of needing horizontal scroll.
 const LABEL_COL = 62
 const DATA_COL_MIN = 132
+// Hammasi birga, one day: the soat column and each teacher's column at full size
+const DAY_SOAT_COL = 64
+const DAY_COL = 136
 const WEEK_CELLS = DAYS.length * SOATLAR
 
 type T = (s: string) => string
@@ -586,6 +589,7 @@ function MineView({ tabs, admin }: { tabs: ReactNode; admin: boolean }) {
           onDelete={editing.existing ? () => onDeleteSlot(editing.slot) : undefined}
           onMove={editing.existing ? (target) => onMoveSlot(editing.slot, target) : undefined}
           onClose={() => setEditing(null)}
+          mine={!admin}
         />
       )}
       {bellsOpen && <BellsEditor schoolIds={mySchools} onClose={() => setBellsOpen(false)} />}
@@ -605,6 +609,10 @@ function AllView({ tabs, admin, versions }: { tabs: ReactNode; admin: boolean; v
   const [editing, setEditing] = useState<{ teacherId: string; slot: TimetableSlot; existing: boolean } | null>(null)
   const [only, setOnly] = useState('')
   const [f, setF] = useState<Filters>(NO_FILTER)
+  // one day at its real size (owner, 2026-12-08: the whole week shrunk to a
+  // phone was unreadable) — today's by default; the whole week a tap away
+  const today = (new Date().getDay() + 6) % 7
+  const [day, setDay] = useState<number | 'week'>(today < DAYS.length ? today : 0)
 
   if (isLoading) return <Skeleton lines={6} />
 
@@ -631,12 +639,14 @@ function AllView({ tabs, admin, versions }: { tabs: ReactNode; admin: boolean; v
   const shownSlots = teachers.flatMap((tc) => tables[tc.id] ?? [])
   const filtering = !!(f.sinf || f.maktab)
 
+  // what is on the screen is what gets downloaded: the picked day, or the week
+  const shownDays = day === 'week' ? DAYS.map((_, di) => di) : [day]
   const exportHead = [t('Kun'), t('Soat'), ...teachers.map((tc) => tc.name)]
-  const exportRows = DAYS.flatMap((d, di) =>
+  const exportRows = shownDays.flatMap((di) =>
     Array.from({ length: SOATLAR }, (_, i) => {
       const p = i + 1
       return [
-        i === 0 ? t(d) : '',
+        i === 0 ? t(DAYS[di]) : '',
         hourLabel(p, lang),
         ...teachers.map((tc) => {
           const c = byKey.get(tc.id)?.get(key(di, p))
@@ -646,7 +656,36 @@ function AllView({ tabs, admin, versions }: { tabs: ReactNode; admin: boolean; v
       ]
     }),
   )
-  const exportTitle = t('Umumiy dars jadvali')
+  const exportTitle = day === 'week' ? t('Umumiy dars jadvali') : `${t('Umumiy dars jadvali')} — ${t(DAYS[day])}`
+
+  // one teacher's cell on a day and soat; null where a longer lesson above covers it
+  const cellOf = (tc: { id: string }, di: number, p: number, skip: Record<string, boolean>) => {
+    if (skip[tc.id + ':' + p]) return null
+    const c = byKey.get(tc.id)?.get(key(di, p))
+    if (isEmpty(c)) {
+      return (
+        <td
+          key={tc.id}
+          className="tt__c tt__c--free"
+          tabIndex={admin ? 0 : undefined}
+          onClick={admin ? () => setEditing({ teacherId: tc.id, slot: c ?? emptySlot(di, p), existing: false }) : undefined}
+        />
+      )
+    }
+    const sp = spanOf(c!, p)
+    for (let k2 = 1; k2 < sp; k2++) skip[tc.id + ':' + (p + k2)] = true
+    return (
+      <td
+        key={tc.id}
+        className={`tt__c tt__c--on ${filtering && !matches(c!, f) ? 'is-dim' : ''}`}
+        rowSpan={sp > 1 ? sp : undefined}
+        tabIndex={admin ? 0 : undefined}
+        onClick={admin ? () => setEditing({ teacherId: tc.id, slot: c!, existing: true }) : undefined}
+      >
+        <LessonCard c={c!} sp={sp} now={now} />
+      </td>
+    )
+  }
 
   return (
     <div className="ttpage">
@@ -674,75 +713,98 @@ function AllView({ tabs, admin, versions }: { tabs: ReactNode; admin: boolean; v
             />
           </div>
         </div>
-        <p className="ttx__cap">{t("Har bir ustun — bitta o'qituvchi; bo'sh katak — bo'sh vaqt")}</p>
+        <div className="ttday__bar">
+          <div className="seg ttday__days" role="group" aria-label={t('Kun')}>
+            {DAYS.map((d, di) => (
+              <button key={d} type="button" className={`seg__b ${day === di ? 'is-on' : ''} ${di === today ? 'is-today' : ''}`}
+                aria-pressed={day === di} title={t(d)} onClick={() => setDay(di)}>
+                {t(d).slice(0, 2)}
+              </button>
+            ))}
+            <button type="button" className={`seg__b ttday__wk ${day === 'week' ? 'is-on' : ''}`} aria-pressed={day === 'week'} onClick={() => setDay('week')}>
+              {t('Hafta')}
+            </button>
+          </div>
+          <p className="ttx__cap">
+            {day !== 'week' && <b>{t(DAYS[day])}{day === today ? ` · ${t('Bugun')}` : ''}</b>}
+            {t("Har bir ustun — bitta o'qituvchi; bo'sh katak — bo'sh vaqt")}
+          </p>
+        </div>
 
-        <div className="table-wrap ttx__grid">
-          <ScaleToFit naturalWidth={2 * LABEL_COL + teachers.length * DATA_COL_MIN}>
-            <table className="tt tt--wide" ref={tableRef} style={{ minWidth: 2 * LABEL_COL + teachers.length * DATA_COL_MIN }}>
+        {day === 'week' ? (
+          <div className="table-wrap ttx__grid">
+            <ScaleToFit naturalWidth={2 * LABEL_COL + teachers.length * DATA_COL_MIN}>
+              <table className="tt tt--wide" ref={tableRef} style={{ minWidth: 2 * LABEL_COL + teachers.length * DATA_COL_MIN }}>
+                <colgroup>
+                  {/* Day column width lives in CSS (.tt__cday): narrower inside the phone zoom viewer. */}
+                  <col className="tt__cday" />
+                  <col style={{ width: LABEL_COL }} />
+                  {teachers.map((tc) => (
+                    <col key={tc.id} />
+                  ))}
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th className="tt__corner" colSpan={2}>{t('Kun / Soat')}</th>
+                    {teachers.map((tc, i) => (
+                      <th key={tc.id} className={`tt__h tt__h--t${i % 8}`}>{tc.name}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {DAYS.map((d, di) => {
+                    const skip: Record<string, boolean> = {}
+                    return Array.from({ length: SOATLAR }, (_, i) => {
+                      const p = i + 1
+                      return (
+                        <tr key={`${di}:${p}`} className={i === 0 ? 'tt__rowday' : ''}>
+                          {i === 0 && (
+                            <th className={`tt__day tt__dayv tt__day--${di}`} rowSpan={SOATLAR}>
+                              <span>{t(d)}</span>
+                            </th>
+                          )}
+                          <th className="tt__soat">{hourLabel(p, lang)}</th>
+                          {teachers.map((tc) => cellOf(tc, di, p, skip))}
+                        </tr>
+                      )
+                    })
+                  })}
+                </tbody>
+              </table>
+            </ScaleToFit>
+          </div>
+        ) : (
+          <div className="ttday">
+            <table className="tt ttday__t" ref={tableRef} style={{ minWidth: DAY_SOAT_COL + teachers.length * DAY_COL }}>
               <colgroup>
-                {/* Day column width lives in CSS (.tt__cday): narrower inside the phone zoom viewer. */}
-                <col className="tt__cday" />
-                <col style={{ width: LABEL_COL }} />
-                {teachers.map((tc) => (
-                  <col key={tc.id} />
-                ))}
+                <col style={{ width: DAY_SOAT_COL }} />
+                {teachers.map((tc) => <col key={tc.id} />)}
               </colgroup>
               <thead>
                 <tr>
-                  <th className="tt__corner" colSpan={2}>{t('Kun / Soat')}</th>
+                  <th className="tt__corner ttday__fix">{t('Soat')}</th>
                   {teachers.map((tc, i) => (
                     <th key={tc.id} className={`tt__h tt__h--t${i % 8}`}>{tc.name}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {DAYS.map((d, di) => {
+                {(() => {
                   const skip: Record<string, boolean> = {}
                   return Array.from({ length: SOATLAR }, (_, i) => {
                     const p = i + 1
                     return (
-                      <tr key={`${di}:${p}`} className={i === 0 ? 'tt__rowday' : ''}>
-                        {i === 0 && (
-                          <th className={`tt__day tt__dayv tt__day--${di}`} rowSpan={SOATLAR}>
-                            <span>{t(d)}</span>
-                          </th>
-                        )}
-                        <th className="tt__soat">{hourLabel(p, lang)}</th>
-                        {teachers.map((tc) => {
-                          if (skip[tc.id + ':' + p]) return null
-                          const c = byKey.get(tc.id)?.get(key(di, p))
-                          if (isEmpty(c)) {
-                            return (
-                              <td
-                                key={tc.id}
-                                className="tt__c tt__c--free"
-                                tabIndex={admin ? 0 : undefined}
-                                onClick={admin ? () => setEditing({ teacherId: tc.id, slot: c ?? emptySlot(di, p), existing: false }) : undefined}
-                              />
-                            )
-                          }
-                          const sp = spanOf(c!, p)
-                          for (let k2 = 1; k2 < sp; k2++) skip[tc.id + ':' + (p + k2)] = true
-                          return (
-                            <td
-                              key={tc.id}
-                              className={`tt__c tt__c--on ${filtering && !matches(c!, f) ? 'is-dim' : ''}`}
-                              rowSpan={sp > 1 ? sp : undefined}
-                              tabIndex={admin ? 0 : undefined}
-                              onClick={admin ? () => setEditing({ teacherId: tc.id, slot: c!, existing: true }) : undefined}
-                            >
-                              <LessonCard c={c!} sp={sp} now={now} />
-                            </td>
-                          )
-                        })}
+                      <tr key={p}>
+                        <th className="tt__soat ttday__fix">{hourLabel(p, lang)}</th>
+                        {teachers.map((tc) => cellOf(tc, day, p, skip))}
                       </tr>
                     )
                   })
-                })}
+                })()}
               </tbody>
             </table>
-          </ScaleToFit>
-        </div>
+          </div>
+        )}
       </section>
 
       <div className="ttsum">

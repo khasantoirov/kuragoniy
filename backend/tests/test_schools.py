@@ -224,3 +224,12 @@ def test_overview_lists_pupils_needing_attention(as_user, admin, teacher):
     data = as_user(admin).get("/api/schools/stats/overview/").data
     # only the pupil whose average (2) is below "3"; nobody has 3 unexcused absences
     assert [(r["name"], r["reasons"]) for r in data["attention"]] == [("O'quvchi 3", ["low_mark"])]
+
+
+def test_timetable_picker_lists_only_the_teachers_schools(as_user, teacher, make_user):
+    mine, other = School.objects.create(name="Sodiq"), School.objects.create(name="Boshqa")
+    SchoolTeacher.objects.create(school=mine, teacher=teacher)
+    SchoolTeacher.objects.create(school=other, teacher=make_user("other@example.com", approved=True))
+    names = lambda q: sorted(r["name"] for r in as_user(teacher).get("/api/schools/" + q).data["results"])  # noqa: E731
+    assert names("?teacher=me") == ["Sodiq"]
+    assert names("") == ["Boshqa", "Sodiq"]  # the journal's picker: all of them, as before

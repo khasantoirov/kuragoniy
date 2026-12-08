@@ -58,6 +58,7 @@ export function SlotEditor({
   onClose,
   choosePlace,
   handover,
+  mine,
 }: {
   slot: TimetableSlot
   onSave: (slot: TimetableSlot) => void
@@ -73,6 +74,9 @@ export function SlotEditor({
     className?: string
     onGive: (to: string, withClass: boolean) => void
   }
+  /** A teacher's own timetable: only the schools they are assigned to
+   * (owner, 2026-12-08 — the administration assigns them). */
+  mine?: boolean
 }) {
   const { t } = useTranslation()
   const { lang } = useUIStore()
@@ -80,9 +84,12 @@ export function SlotEditor({
   const [giveTo, setGiveTo] = useState('')
   const [withClass, setWithClass] = useState(true)
   const toast = useToast()
-  const { data: schoolList } = usePartnerSchools()
-  // the active schools, and the cell's own one even if it was switched off since
+  const { data: schoolList, isLoading: schoolsLoading } = usePartnerSchools(mine)
+  // the active schools, and the cell's own one even if it was switched off
+  // (or, for a teacher, no longer theirs) since
   const schools = (schoolList ?? []).filter((s) => s.is_active !== false || s.id === draft.school)
+  if (draft.school && !schools.some((s) => s.id === draft.school)) schools.unshift({ id: draft.school, name: draft.maktab })
+  const noneMine = !!mine && !schoolsLoading && !schools.length
   // an old cell whose name was typed by hand and not matched to a school yet
   const unpicked = !draft.band && !draft.school && !!draft.maktab.trim()
   // the school's own lesson times (Dars vaqtlari), when it has them, are
@@ -179,7 +186,11 @@ export function SlotEditor({
             ))}
           </select>
           {unpicked && <small className="field__warn">⚠ «{draft.maktab}» {t("qo'lda yozilgan — ro'yxatdan maktabni tanlang.")}</small>}
-          <small className="field__hint">{t("Maktabingiz ro'yxatda yo'q bo'lsa, ma'muriyatga ayting — ular «Hamkor maktablar» bo'limiga qo'shadi.")}</small>
+          {noneMine
+            ? <small className="field__warn">{t("Sizga hali maktab biriktirilmagan — ma'muriyatga ayting, ular biriktirgach shu yerda chiqadi.")}</small>
+            : <small className="field__hint">{mine
+              ? t("Ro'yxatda sizga biriktirilgan maktablar. Kerakli maktab yo'q bo'lsa, ma'muriyatga ayting.")
+              : t("Maktabingiz ro'yxatda yo'q bo'lsa, ma'muriyatga ayting — ular «Hamkor maktablar» bo'limiga qo'shadi.")}</small>}
         </label>
       )}
       <div className="row row--2">
