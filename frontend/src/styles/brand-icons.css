@@ -27,22 +27,11 @@
 [data-skin="r2"] .edside__item.is-on .edside__ic,
 [data-skin="r2"][data-theme="dark"] .edside__item.is-on .edside__ic { color: var(--logo-gold-on); }
 
-/* the bottom bar (phone): blue icons, the open one marked with a gold dot */
+/* the bottom bar (phone): dark icons and labels, the open one blue — icon
+   and label both (owner, 2026-12-08) */
 @media (max-width: 760px) {
-  [data-skin="r2"] .bottomnav .bottomnav__item { color: var(--logo-blue); }
-  [data-skin="r2"][data-theme="dark"] .bottomnav .bottomnav__item { color: var(--logo-cyan); }
-  [data-skin="r2"] .bottomnav .bottomnav__item.is-on { color: var(--logo-blue); }
-  [data-skin="r2"][data-theme="dark"] .bottomnav .bottomnav__item.is-on { color: var(--logo-cyan); }
-  [data-skin="r2"] .bottomnav .bottomnav__ic { position: relative; }
-  [data-skin="r2"] .bottomnav .bottomnav__item.is-on .bottomnav__ic::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    bottom: -7px;
-    width: 5px;
-    height: 5px;
-    margin-left: -2.5px;
-    border-radius: 50%;
-    background: var(--logo-gold);
-  }
+  [data-skin="r2"] .bottomnav .bottomnav__item,
+  [data-skin="r2"] .bottomnav .bottomnav__item .bottomnav__lb { color: var(--ink); }
+  [data-skin="r2"] .bottomnav .bottomnav__item.is-on,
+  [data-skin="r2"] .bottomnav .bottomnav__item.is-on .bottomnav__lb { color: var(--logo-blue-2); }
 }
