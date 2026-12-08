@@ -24,7 +24,7 @@ from django.utils import timezone
 from accounts import phone_auth
 from accounts.models import TelegramLinkToken, User
 
-from .library import main_menu_keyboard
+from .library import LIBRARY_BUTTON_TEXT, SUPPORT_BUTTON_TEXT, main_menu_keyboard
 from .parents import START_PREFIX as PARENT_PREFIX, link_code
 
 logger = logging.getLogger(__name__)
@@ -83,7 +83,8 @@ def _unlink_by_chat(chat_id: int) -> int:
 
 
 START_KEYBOARD = ReplyKeyboardMarkup(
-    keyboard=[[KeyboardButton(text="📱 Raqamni yuborish", request_contact=True)], [KeyboardButton(text="📚 Kutubxona")]],
+    keyboard=[[KeyboardButton(text="📱 Raqamni yuborish", request_contact=True)],
+              [KeyboardButton(text=LIBRARY_BUTTON_TEXT), KeyboardButton(text=SUPPORT_BUTTON_TEXT)]],
     resize_keyboard=True,
 )
 
@@ -229,7 +230,8 @@ async def start_plain(message: Message):
             f"Salom, {html.escape(name)}! Hisobingiz shu Telegram'ga ulangan ✅\n\n"
             "🚀 <b>Ochish</b> (pastda chapda) — platforma shu yerning o'zida, parolsiz\n"
             "📅 <b>Bugungi darslarim</b> — bugungi jadvalingiz\n"
-            "📚 <b>Kutubxona</b> — darsliklar va qo'llanmalar",
+            "📚 <b>Kutubxona</b> — darsliklar va qo'llanmalar\n"
+            "🛠 <b>Texnik yordam</b> — dasturchi bilan bog'lanish",
             reply_markup=main_menu_keyboard(),
         )
         return

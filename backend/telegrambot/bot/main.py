@@ -13,7 +13,7 @@ from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 
-from telegrambot.bot import backup_commands, handlers, library, parents, replies, today
+from telegrambot.bot import backup_commands, handlers, library, parents, replies, support, today
 from telegrambot.bot.announcements import watch_announcements
 from telegrambot.bot.dars_reminders import watch_dars_reminders
 from telegrambot.bot.lessons_backup import watch_lessons_backup
@@ -40,6 +40,19 @@ async def set_app_button(bot: Bot) -> None:
         logger.warning("Could not set the mini app menu button", exc_info=True)
 
 
+async def set_commands(bot: Bot) -> None:
+    """The «/» list (it was empty before 2026-12-08)."""
+    from aiogram.types import BotCommand
+
+    try:
+        await bot.set_my_commands([
+            BotCommand(command="start", description="Boshlash"),
+            BotCommand(command="yordam", description="Texnik yordam — dasturchi bilan bog'lanish"),
+        ])
+    except Exception:  # never keeps the bot from starting
+        logger.warning("Could not set the bot commands", exc_info=True)
+
+
 async def run():
     token = os.environ.get("BOT_TOKEN")
     if not token:
@@ -53,10 +66,12 @@ async def run():
     dp.include_router(library.router)
     dp.include_router(today.router)
     dp.include_router(parents.router)
+    dp.include_router(support.router)
     dp.include_router(replies.router)
 
     logger.info("Bot ishga tushmoqda...")
     await set_app_button(bot)
+    await set_commands(bot)
     await asyncio.gather(
         dp.start_polling(bot),
         watch_announcements(bot),

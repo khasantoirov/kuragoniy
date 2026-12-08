@@ -27,6 +27,8 @@ router = Router(name="library")
 LIBRARY_BUTTON_TEXT = "📚 Kutubxona"
 # telegrambot/bot/today.py answers it
 TODAY_BUTTON_TEXT = "📅 Bugungi darslarim"
+# telegrambot/bot/support.py answers it
+SUPPORT_BUTTON_TEXT = "🛠 Texnik yordam"
 
 _KIND_ICON = {'kitob': '📕', 'qollanma': '📗'}
 
@@ -40,7 +42,8 @@ _TELEGRAM_BOT_UPLOAD_LIMIT = 50 * 1024 * 1024
 
 def main_menu_keyboard() -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(
-        keyboard=[[KeyboardButton(text=TODAY_BUTTON_TEXT), KeyboardButton(text=LIBRARY_BUTTON_TEXT)]],
+        keyboard=[[KeyboardButton(text=TODAY_BUTTON_TEXT), KeyboardButton(text=LIBRARY_BUTTON_TEXT)],
+                  [KeyboardButton(text=SUPPORT_BUTTON_TEXT)]],
         resize_keyboard=True,
     )
 

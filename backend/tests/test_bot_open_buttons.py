@@ -112,6 +112,15 @@ def test_keyboard_has_both_buttons():
     assert [b.text for b in rows[0]] == ['📅 Bugungi darslarim', '📚 Kutubxona']
 
 
+def test_support_button_in_both_menus_and_opens_the_developer():
+    from telegrambot.bot import handlers, main, support
+
+    assert [b.text for b in library.main_menu_keyboard().keyboard[1]] == ['🛠 Texnik yordam']
+    assert '🛠 Texnik yordam' in [b.text for row in handlers.START_KEYBOARD.keyboard for b in row]
+    assert support.DEV_URL == 'https://t.me/HasanToirov'
+    assert main.support is support  # its router is wired in, ahead of the replies catch-all
+
+
 @pytest.mark.django_db
 @override_settings(SITE_URL='https://kuragoniy.uz')
 def test_library_item_has_reader_link(tmp_path, settings):
