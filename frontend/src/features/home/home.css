@@ -258,3 +258,25 @@
 @media (prefers-reduced-motion: reduce) {
   .hh-cd__d, .hh-tl__row { animation: none; }
 }
+
+/* Holat belgisi («O'tildi», «Hozir», «Keyingi») sinf va xona bilan doim
+   bitta qatorda, o'ng yuqorida (egasi, 2026-12-08). Sinf nomi doim to'liq;
+   joy yetmasa faqat xona keyingi qatorga o'tadi. */
+.hh-tl__top { flex-wrap: nowrap; align-items: flex-start; gap: 8px; min-width: 0; }
+/* the class in full; the room beside it, or under it when there's no room */
+.hh-tl__id { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; flex: 1 1 auto; min-width: 0; }
+.hh-tl__cls { overflow-wrap: anywhere; }
+.hh-tl__room, .hh-tl__st { flex: none; white-space: nowrap; }
+.hh-tl__st { margin-left: auto; margin-top: 1px; }
+.hh-tl__st--now { display: inline-flex; align-items: center; gap: 4px; }
+.hh-tl__st--now::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: hh-blink 1.4s ease-in-out infinite; }
+@keyframes hh-blink { 50% { opacity: .35; } }
+@media (max-width: 640px) {
+  .hh-tl__row { grid-template-columns: 44px 16px minmax(0, 1fr); gap: 0 8px; }
+  .hh-tl__row::before { left: calc(44px + 8px + 7px); }
+  .hh-tl__body { padding: 11px 12px; }
+  .hh-tl__cls { font-size: 15px; }
+  .hh-tl__room { padding: 2px 7px; font-size: 11.5px; }
+  .hh-tl__st { padding: 2px 7px; font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .hh-tl__st--now::before { animation: none; } }

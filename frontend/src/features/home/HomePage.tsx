@@ -373,8 +373,10 @@ function DayTimeline({ slots, statuses, date, isToday, onOpen }: {
             <span className="hh-tl__dot" aria-hidden="true" />
             <div className="hh-tl__body">
               <div className="hh-tl__top">
-                <b className="hh-tl__cls">{s.class_name || t('Dars')}</b>
-                {roomOf(s) && <span className="hh-tl__room">{roomOf(s)}</span>}
+                <span className="hh-tl__id">
+                  <b className="hh-tl__cls">{s.class_name || t('Dars')}</b>
+                  {roomOf(s) && <span className="hh-tl__room">{roomOf(s)}</span>}
+                </span>
                 {STATUS[st] && <span className={`hh-tl__st hh-tl__st--${st}`}>{t(STATUS[st])}</span>}
               </div>
               {s.school && <span className="hh-tl__school">{IC.school} {s.school}</span>}
