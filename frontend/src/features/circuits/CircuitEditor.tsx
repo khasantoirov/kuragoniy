@@ -16,17 +16,20 @@ import { useUIStore } from '@/store/uiStore'
 import { postToFeed, useCircuit, useCopyCircuit, useSaveCircuit, type Circuit } from './api'
 import { download, svgToPng } from './exportPng'
 import {
-  BATTERY_VOLTS, bounds, defaults, EMPTY, EXAMPLES, fmt, GRID, LED_COLORS, newId, PART_INFO, PART_TYPES, pinKey, pinPos,
-  polyline, RESISTOR_OHMS, sameWire, sanitize, snap, wirePoints,
+  BATTERY_VOLTS, bounds, CAP_UF, defaults, EMPTY, EXAMPLES, fmt, fmtUF, GRID, LED_COLORS, newId, PART_INFO, PART_TYPES, pinKey,
+  pinPos, POLAR, polyline, RESISTOR_OHMS, sameWire, sanitize, snap, wirePoints,
   type Drawing, type LedColor, type Part, type PartType, type PinRef, type Pt,
 } from './model'
 import { DARK, LIGHT, type Pal } from './pal'
 import { Junctions, PartShape, StaticCircuit, WireShape } from './Shapes'
-import { burning, solve, type PartState } from './solve'
+import { burning, solve, type PartState, type Solution } from './solve'
+import { useBuzzer } from './sound'
 import './circuits.css'
 import './i18n'
 
-const ID_PREFIX: Record<PartType, string> = { battery: 'b', switch: 's', resistor: 'r', lamp: 'l', led: 'd', ammeter: 'a', voltmeter: 'v' }
+const ID_PREFIX: Record<PartType, string> = {
+  battery: 'b', switch: 's', button: 'k', resistor: 'r', capacitor: 'c', lamp: 'l', led: 'd', motor: 'm', buzzer: 'z', ammeter: 'a', voltmeter: 'v',
+}
 type Sel = { kind: 'part' | 'wire'; id: string } | null
 type View = { x: number; y: number; k: number }
 type Drag =
@@ -34,6 +37,7 @@ type Drag =
   | { kind: 'pan'; startClient: Pt; orig: View }
   | { kind: 'wire'; from: PinRef; startClient: Pt; moved: boolean }
   | { kind: 'pinch'; dist: number; mid: Pt; orig: View }
+  | { kind: 'press'; id: string } // a button held down while it runs
 
 const usePal = (): Pal => (useUIStore((s) => s.theme) === 'dark' ? DARK : LIGHT)
 
@@ -94,6 +98,8 @@ function Editor({ initial, start, onCreated }: {
   const [cursor, setCursor] = useState<Pt | null>(null)
   const [running, setRunning] = useState(false)
   const [burnt, setBurnt] = useState<Set<string>>(new Set())
+  const [pressed, setPressed] = useState<Set<string>>(() => new Set())
+  const [muted, setMuted] = useState(false)
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 1 })
   // what was last saved (or opened): only real changes count as unsaved —
   // a sample opened and left as it is asks nothing on leaving
@@ -113,14 +119,61 @@ function Editor({ initial, start, onCreated }: {
   const canFeed = on('feed') && !isObserver(user) && !isSchoolAdmin(user)
 
   // ── the simulation: solved again only when what conducts changes ──
-  const topo = useMemo(() => JSON.stringify([d.parts.map((p) => [p.id, p.type, p.props]), d.wires]), [d])
+  // (a held button conducts: it is drawn and solved as closed)
+  const simD = useMemo<Drawing>(() => (pressed.size
+    ? { ...d, parts: d.parts.map((p) => (p.type === 'button' ? { ...p, props: { ...p.props, on: pressed.has(p.id) } } : p)) }
+    : d), [d, pressed])
+  const topo = useMemo(() => JSON.stringify([simD.parts.map((p) => [p.id, p.type, p.props]), simD.wires]), [simD])
+  // with a capacitor the circuit changes in time: solved frame by frame until it settles
+  const timed = useMemo(() => d.parts.some((p) => p.type === 'capacitor'), [d.parts])
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const sol = useMemo(() => (running ? solve(d, burnt) : null), [running, topo, burnt])
+  const still = useMemo(() => (running && !timed ? solve(simD, burnt) : null), [running, timed, topo, burnt])
+  const [moving, setMoving] = useState<Solution | null>(null)
+  const vc = useRef(new Map<string, number>()) // each capacitor's voltage
+  const simRef = useRef(simD)
+  simRef.current = simD
+  useEffect(() => {
+    if (!running || !timed) return
+    let raf = 0
+    let last = performance.now()
+    let quiet = 0
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.004, (now - last) / 1000))
+      last = now
+      const cur = simRef.current
+      const s = solve(cur, burnt, { dt, vc: vc.current })
+      let change = 0
+      for (const p of cur.parts) {
+        if (p.type !== 'capacitor') continue
+        const u = s.parts.get(p.id)?.u ?? 0
+        change = Math.max(change, Math.abs(u - (vc.current.get(p.id) ?? 0)))
+        vc.current.set(p.id, u)
+      }
+      setMoving(s)
+      quiet = change < 1e-5 ? quiet + 1 : 0
+      if (quiet < 12) raf = requestAnimationFrame(tick) // settled: wait for the next change
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [running, timed, topo, burnt])
+  const sol = running ? (timed ? moving : still) : null
   useEffect(() => {
     if (!sol) return
-    const now = burning(sol, d).filter((p) => !burnt.has(p.id))
+    const now = burning(sol, simD).filter((p) => !burnt.has(p.id))
     if (now.length) setBurnt((b) => new Set([...b, ...now.map((p) => p.id)]))
-  }, [sol, d, burnt])
+  }, [sol, simD, burnt])
+
+  // ── the buzzer's sound ──
+  const hasBuzzer = d.parts.some((p) => p.type === 'buzzer')
+  const loud = sol && !muted ? Math.max(0, ...d.parts.filter((p) => p.type === 'buzzer').map((p) => sol.parts.get(p.id)?.glow ?? 0)) : 0
+  useBuzzer(Math.round(loud * 10) / 10)
+  const press = (id: string, down: boolean) => setPressed((cur) => {
+    if (cur.has(id) === down) return cur
+    const n = new Set(cur)
+    if (down) n.add(id)
+    else n.delete(id)
+    return n
+  })
 
   // ── history ──
   const commit = useCallback((next: Drawing, before?: Drawing) => {
@@ -253,6 +306,7 @@ function Editor({ initial, start, onCreated }: {
     pointers.current.set(e.pointerId, client)
     svgRef.current?.setPointerCapture(e.pointerId)
     if (pointers.current.size === 2) {
+      if (pressed.size) setPressed(new Set())
       const [a, b] = [...pointers.current.values()]
       drag.current = { kind: 'pinch', dist: Math.hypot(a.x - b.x, a.y - b.y), mid: toLocal({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }), orig: view }
       return
@@ -277,9 +331,14 @@ function Editor({ initial, start, onCreated }: {
     }
     const partId = el?.getAttribute('data-part')
     if (partId) {
+      const p = parts.get(partId)!
+      if (running && p.type === 'button') {
+        press(partId, true)
+        drag.current = { kind: 'press', id: partId }
+        return
+      }
       setSel({ kind: 'part', id: partId })
       setWiring(null)
-      const p = parts.get(partId)!
       drag.current = { kind: 'part', id: partId, from: w, orig: { x: p.x, y: p.y }, before: d, moved: false, startClient: client }
       return
     }
@@ -339,7 +398,8 @@ function Editor({ initial, start, onCreated }: {
     }
     drag.current = null
     if (!g) return
-    if (g.kind === 'part') {
+    if (g.kind === 'press') press(g.id, false)
+    else if (g.kind === 'part') {
       if (g.moved) setHist((h) => ({ past: [...h.past.slice(-99), g.before], future: [] }))
       else if (running && parts.get(g.id)?.type === 'switch') toggleSwitch(g.id)
     } else if (g.kind === 'wire') {
@@ -375,6 +435,17 @@ function Editor({ initial, start, onCreated }: {
     if (sel?.kind !== 'part' || readOnly) return
     commit({ ...d, parts: d.parts.map((p) => (p.id === sel.id ? { ...p, rot: ((p.rot + 90) % 360) as Part['rot'] } : p)) })
   }
+  /** Turned round where it stands: the wires stay, its two ends swap. */
+  const flip = () => {
+    if (sel?.kind !== 'part' || readOnly) return
+    const id = sel.id
+    const sw = (r: PinRef): PinRef => (r[0] === id ? [id, r[1] === 0 ? 1 : 0] : r)
+    commit({
+      ...d,
+      parts: d.parts.map((p) => (p.id === id ? { ...p, rot: ((p.rot + 180) % 360) as Part['rot'] } : p)),
+      wires: d.wires.map((w) => ({ ...w, a: sw(w.a), b: sw(w.b) })),
+    })
+  }
   const setProps = (id: string, props: Part['props']) => {
     commit({ ...d, parts: d.parts.map((p) => (p.id === id ? { ...p, props: { ...p.props, ...props } } : p)) })
   }
@@ -386,6 +457,9 @@ function Editor({ initial, start, onCreated }: {
   }
   const toggleRun = () => {
     setBurnt(new Set())
+    setPressed(new Set())
+    setMoving(null)
+    vc.current = new Map() // capacitors start empty
     setRunning((r) => !r)
   }
 
@@ -483,9 +557,20 @@ function Editor({ initial, start, onCreated }: {
       const p = parts.get(id)
       if (p) notes.push({ tone: 'warn', text: `${t(PART_INFO[p.type].name)}: ${t("kuydi — tok juda katta bo'ldi. Rezistor qo'shing, keyin to'xtatib qayta ishga tushiring.")}` })
     }
-    if (d.parts.some((p) => sol.parts.get(p.id)?.reverse)) notes.push({ tone: 'info', text: t("LED teskari ulangan — u tok o'tkazmaydi. Uchburchak uchi batareyaning «−» tomoniga qarasin.") })
-    if (batteries.length && !sol.shorts.length && batteries.every((b) => Math.abs(sol.parts.get(b.id)?.i ?? 0) < 1e-6)) {
-      notes.push({ tone: 'info', text: t("Zanjir uzilgan — tok yo'q. Kalit yoqilganmi, simlar oxirigacha ulanganmi?") })
+    const reversed = (type: PartType) => d.parts.some((p) => p.type === type && sol.parts.get(p.id)?.reverse)
+    if (reversed('led')) notes.push({ tone: 'info', text: t("LED teskari ulangan — u tok o'tkazmaydi. Uchburchak uchi batareyaning «−» tomoniga qarasin.") })
+    if (reversed('buzzer')) notes.push({ tone: 'info', text: t("Zummer teskari ulangan — u jiringlamaydi. Uning «+» uchi batareyaning «+» tomoniga ulansin («Teskari ulash»).") })
+    if (reversed('capacitor')) notes.push({ tone: 'warn', text: t("Kondensator teskari ulangan! Uning «+» uchi batareyaning «+» tomoniga ulansin («Teskari ulash»).") })
+    // no current anywhere (a voltmeter's own trickle aside), and not for a reason already told
+    const flowing = d.parts.some((p) => p.type !== 'voltmeter' && Math.abs(sol.parts.get(p.id)?.i ?? 0) > 1e-6)
+    const told = reversed('led') || reversed('buzzer') || reversed('capacitor')
+    if (batteries.length && !sol.shorts.length && !flowing && !told) {
+      const charged = d.parts.some((p) => p.type === 'capacitor' && Math.abs(sol.parts.get(p.id)?.u ?? 0) > 0.05)
+      const buttonUp = !pressed.size && d.parts.some((p) => p.type === 'button')
+      notes.push({ tone: 'info', text: charged
+        ? t("Kondensator zaryadlandi — endi u orqali o'zgarmas tok o'tmaydi.")
+        : buttonUp ? t("Tugmani bosib turing — u faqat bosilgan paytda zanjirni ulaydi.")
+        : t("Zanjir uzilgan — tok yo'q. Kalit yoqilganmi, simlar oxirigacha ulanganmi?") })
     }
   }
 
@@ -583,12 +668,12 @@ function Editor({ initial, start, onCreated }: {
                 )
               })}
               <Junctions d={d} pal={pal} />
-              {d.parts.map((p) => (
+              {simD.parts.map((p) => (
                 <g key={p.id}>
                   <PartShape p={p} pal={pal} st={sol?.parts.get(p.id)} running={running} burnt={burnt.has(p.id)}
                     selected={sel?.kind === 'part' && sel.id === p.id} />
                   <rect x={p.x - (p.rot % 180 ? 22 : 32)} y={p.y - (p.rot % 180 ? 32 : 22)} width={p.rot % 180 ? 44 : 64} height={p.rot % 180 ? 64 : 44}
-                    fill="transparent" data-part={p.id} className={`cx-parthit ${p.type === 'switch' && running ? 'is-switch' : ''}`} />
+                    fill="transparent" data-part={p.id} className={`cx-parthit ${(p.type === 'switch' || p.type === 'button') && running ? 'is-switch' : ''}`} />
                 </g>
               ))}
               {!readOnly && d.parts.map((p) => ([0, 1] as const).map((pin) => {
@@ -619,6 +704,10 @@ function Editor({ initial, start, onCreated }: {
           )}
 
           <div className="cx__zoom">
+            {hasBuzzer && (
+              <button type="button" className={`iconbtn cx__sound ${muted ? 'is-muted' : ''}`} onClick={() => setMuted((m) => !m)} aria-pressed={!muted}
+                title={muted ? t('Ovozni yoqish') : t("Ovozni o'chirish")} aria-label={muted ? t('Ovozni yoqish') : t("Ovozni o'chirish")}>{IC.volume}</button>
+            )}
             <button type="button" className="iconbtn" onClick={() => zoomCenter(1.25)} aria-label={t('Kattalashtirish')}>+</button>
             <button type="button" className="iconbtn" onClick={() => zoomCenter(0.8)} aria-label={t('Kichraytirish')}>−</button>
             <button type="button" className="iconbtn cx__fit" onClick={() => fit()} title={t("Butun sxemani ko'rsatish")} aria-label={t("Butun sxemani ko'rsatish")}>⤢</button>
@@ -629,7 +718,8 @@ function Editor({ initial, start, onCreated }: {
         <aside className="cx__side" aria-label={t('Xususiyatlar')}>
           {selPart ? (
             <PartPanel p={selPart} st={selState} burnt={burnt.has(selPart.id)} running={running} readOnly={readOnly}
-              onProps={(pr) => setProps(selPart.id, pr)} onRotate={rotate} onRemove={remove} onToggle={() => toggleSwitch(selPart.id)}
+              onProps={(pr) => setProps(selPart.id, pr)} onRotate={rotate} onFlip={flip} onRemove={remove} onToggle={() => toggleSwitch(selPart.id)}
+              held={pressed.has(selPart.id)} onPress={(down) => press(selPart.id, down)}
               onRenew={() => setBurnt((b) => { const n = new Set(b); n.delete(selPart.id); return n })} />
           ) : sel?.kind === 'wire' ? (
             <div className="cx__panel">
@@ -646,6 +736,7 @@ function Editor({ initial, start, onCreated }: {
                 <li>{t("Qismning uchidagi doirachani bosing va boshqa qismning uchiga torting — sim ulanadi.")}</li>
                 <li>{t("«Ishga tushirish»ni bosing: lampochka yonadi, asboblar qiymatni ko'rsatadi, simlarda tok yo'nalishi ko'rinadi.")}</li>
                 <li>{t("Qismni tanlab, qiymatini o'zgartiring yoki burang (R tugmasi). O'chirish — Delete.")}</li>
+                <li>{t("Kalit bosilganda yoqiladi; tugma esa faqat bosib turganingizda ulaydi. «+» va «−» uchli qismni «Teskari ulash» aylantiradi.")}</li>
               </ol>
               <div className="cx__summary">
                 <span>{t('Qismlar')}: <b>{d.parts.length}</b></span>
@@ -683,7 +774,7 @@ function Editor({ initial, start, onCreated }: {
   )
 }
 
-function PartPanel({ p, st, burnt, running, readOnly, onProps, onRotate, onRemove, onToggle, onRenew }: {
+function PartPanel({ p, st, burnt, running, readOnly, onProps, onRotate, onFlip, onRemove, onToggle, onRenew, held, onPress }: {
   p: Part
   st?: PartState
   burnt: boolean
@@ -691,9 +782,12 @@ function PartPanel({ p, st, burnt, running, readOnly, onProps, onRotate, onRemov
   readOnly: boolean
   onProps: (pr: Part['props']) => void
   onRotate: () => void
+  onFlip: () => void
   onRemove: () => void
   onToggle: () => void
   onRenew: () => void
+  held: boolean
+  onPress: (down: boolean) => void
 }) {
   const { t } = useTranslation()
   const info = PART_INFO[p.type]
@@ -742,6 +836,24 @@ function PartPanel({ p, st, burnt, running, readOnly, onProps, onRotate, onRemov
           </div>
         </div>
       )}
+      {p.type === 'capacitor' && (
+        <label className="field">
+          <span className="field__label">{t("Sig'imi")}</span>
+          <select className="input" value={p.props.c} disabled={readOnly} onChange={(e) => onProps({ c: Number(e.target.value) })}>
+            {[...new Set([...CAP_UF, p.props.c ?? 1000])].sort((a, b) => a - b).map((c) => <option key={c} value={c}>{fmtUF(c)}</option>)}
+          </select>
+        </label>
+      )}
+      {p.type === 'button' && running && (
+        <button type="button" className={`btn cx__hold ${held ? 'btn--primary' : ''}`}
+          onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); onPress(true) }}
+          onPointerUp={() => onPress(false)} onPointerCancel={() => onPress(false)}
+          onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); onPress(true) } }}
+          onKeyUp={(e) => { if (e.key === ' ' || e.key === 'Enter') onPress(false) }}
+          onBlur={() => onPress(false)}>
+          {held ? t('Bosilgan') : t('Bosib turing')}
+        </button>
+      )}
       {p.type === 'switch' && (
         <button type="button" className={`btn ${p.props.on ? 'btn--primary' : ''}`} onClick={onToggle}>
           {p.props.on ? t('Yoqilgan — o‘chirish') : t("O'chirilgan — yoqish")}
@@ -755,10 +867,15 @@ function PartPanel({ p, st, burnt, running, readOnly, onProps, onRotate, onRemov
           ) : (
             <><dt>{t('Tok kuchi')}</dt><dd>{fmt(st.i, 'A')}</dd><dt>{t('Kuchlanish')}</dt><dd>{fmt(st.u, 'V')}</dd></>
           )}
-          {(p.type === 'lamp' || p.type === 'resistor' || p.type === 'led' || p.type === 'battery') && (
+          {(['lamp', 'resistor', 'led', 'battery', 'motor', 'buzzer'] as PartType[]).includes(p.type) && (
             <><dt>{t('Quvvat')}</dt><dd>{fmt(st.p, 'W')}</dd></>
           )}
           {(p.type === 'lamp' || p.type === 'led') && <><dt>{t('Yorug‘ligi')}</dt><dd>{Math.round(st.glow * 100)}%</dd></>}
+          {p.type === 'motor' && <><dt>{t('Aylanish tezligi')}</dt><dd>{Math.round(st.glow * 100)}%</dd></>}
+          {p.type === 'buzzer' && <><dt>{t('Ovozi')}</dt><dd>{Math.round(st.glow * 100)}%</dd></>}
+          {p.type === 'capacitor' && (
+            <><dt>{t('Zaryadi')}</dt><dd>{fmt((p.props.c ?? 1000) * 1e-6 * st.u, 'C')}</dd><dt>{t("To'lganligi")}</dt><dd>{Math.round(st.glow * 100)}%</dd></>
+          )}
         </dl>
       )}
       {burnt && (
@@ -771,6 +888,7 @@ function PartPanel({ p, st, burnt, running, readOnly, onProps, onRotate, onRemov
       {!readOnly && (
         <div className="cx__acts">
           <button type="button" className="btn" onClick={onRotate}>{IC.rotate} {t('Burish')}</button>
+          {POLAR.includes(p.type) && <button type="button" className="btn" onClick={onFlip} title={t("Qismni o'z joyida aylantiradi: «+» va «−» uchlari almashadi, simlar joyida qoladi.")}>⇄ {t('Teskari ulash')}</button>}
           <button type="button" className="btn btn--ghost" onClick={onRemove}>{IC.trash} {t("O'chirish")}</button>
         </div>
       )}

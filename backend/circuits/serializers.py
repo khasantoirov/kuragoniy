@@ -6,7 +6,10 @@ from rest_framework import serializers
 from .models import Circuit
 
 # what a drawing may hold (frontend features/circuits/model.ts PARTS)
-PART_TYPES = {'battery', 'switch', 'resistor', 'lamp', 'led', 'ammeter', 'voltmeter'}
+PART_TYPES = {
+    'battery', 'switch', 'resistor', 'lamp', 'led', 'ammeter', 'voltmeter',
+    'button', 'motor', 'buzzer', 'capacitor',  # 2026-12-11, 3rd step
+}
 MAX_PARTS = 150
 MAX_WIRES = 300
 MAX_BYTES = 100_000

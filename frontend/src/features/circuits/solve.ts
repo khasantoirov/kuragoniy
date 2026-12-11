@@ -3,7 +3,11 @@
    can be animated), a battery is an ideal source behind its internal
    resistance, a lit LED is its forward voltage plus a small resistance.
    LEDs are switched on/off until the result agrees with itself. Every node
-   leaks 1 nS to ground, so a part left hanging never makes it unsolvable. */
+   leaks 1 nS to ground, so a part left hanging never makes it unsolvable.
+   A buzzer is solved like an LED (it only works one way round); a capacitor
+   only in time steps: each step it is a conductance C/dt beside a source
+   that holds its last voltage (backward Euler), so it charges and empties
+   along the real curve. Without a step it is an open gap. */
 
 import { LED_COLORS, pinKey, type Drawing, type Part } from './model'
 
@@ -15,9 +19,19 @@ export const P_LAMP_BURN = 3.5 // W: it burns out
 export const R_LED_ON = 15
 export const I_LED_FULL = 0.02 // A: full brightness
 export const I_LED_BURN = 0.05 // A: it burns out
+export const I_LED_SEEN = 5e-5 // A: less is no light (a pin left hanging leaks a little)
 export const R_AMMETER = 0.01
 export const R_VOLTMETER = 1e7
 export const I_SHORT = 2 // A out of a battery: a short circuit
+export const R_MOTOR = 10 // a 4.5–6 V toy motor, turning
+export const U_MOTOR_START = 0.8 // V: below it, it does not turn
+export const U_MOTOR_FULL = 6 // V: full speed
+export const P_MOTOR_BURN = 7 // W: it burns out
+export const BUZZER_VF = 1 // V the buzzer's own electronics take
+export const R_BUZZER = 150
+export const I_BUZZER_MIN = 0.002 // A: it starts to sound
+export const I_BUZZER_FULL = 0.02 // A: full loudness
+export const U_CAP_REVERSE = 1 // V against its «+»: wrongly connected
 const G_MIN = 1e-9
 
 export type PartState = {
@@ -27,11 +41,12 @@ export type PartState = {
   u: number
   /** power taken (W; a battery's is what it gives) */
   p: number
-  /** 0..1 for a lamp or an LED */
+  /** 0..1: a lamp's or LED's light, a motor's speed, a buzzer's loudness,
+   *  how full a capacitor is (of the strongest battery's voltage) */
   glow: number
   /** an LED or lamp that just got too much: it burns out */
   over?: boolean
-  /** an LED turned the wrong way while voltage pushes against it */
+  /** an LED, buzzer or capacitor turned the wrong way while voltage pushes against it */
   reverse?: boolean
   /** a battery giving a short-circuit current */
   short?: boolean
@@ -44,7 +59,13 @@ export type Solution = {
   shorts: string[]
 }
 
-type El = { kind: 'R'; a: number; b: number; r: number } | { kind: 'V'; p: number; n: number; v: number; k: number }
+/** A time step for capacitors: dt seconds, and each one's voltage before it. */
+export type Step = { dt: number; vc: Map<string, number> }
+
+type El =
+  | { kind: 'R'; a: number; b: number; r: number }
+  | { kind: 'V'; p: number; n: number; v: number; k: number }
+  | { kind: 'I'; into: number; from: number; i: number } // a current source
 
 /** Solves A·x = b in place (Gaussian elimination, partial pivoting). */
 function gauss(A: Float64Array[], b: Float64Array): Float64Array | null {
@@ -93,11 +114,14 @@ function linear(nNodes: number, els: El[]): { v: Float64Array; iv: Float64Array 
         A[ix(e.a)][ix(e.b)] -= g
         A[ix(e.b)][ix(e.a)] -= g
       }
-    } else {
+    } else if (e.kind === 'V') {
       const row = nNodes - 1 + e.k
       if (e.p) { A[ix(e.p)][row] += 1; A[row][ix(e.p)] += 1 }
       if (e.n) { A[ix(e.n)][row] -= 1; A[row][ix(e.n)] -= 1 }
       b[row] = e.v
+    } else if (e.kind === 'I') {
+      if (e.into) b[ix(e.into)] += e.i
+      if (e.from) b[ix(e.from)] -= e.i
     }
   }
   const x = gauss(A, b)
@@ -107,9 +131,15 @@ function linear(nNodes: number, els: El[]): { v: Float64Array; iv: Float64Array 
   return { v, iv: x.slice(nNodes - 1) }
 }
 
+/** One-way parts: an LED (its colour's forward voltage) and a buzzer. */
+const isDiode = (p: Part) => p.type === 'led' || p.type === 'buzzer'
+const vfOf = (p: Part) => (p.type === 'buzzer' ? BUZZER_VF : LED_COLORS[p.props.color ?? 'red'].vf)
+const ronOf = (p: Part) => (p.type === 'buzzer' ? R_BUZZER : R_LED_ON)
+const capG = (p: Part, step: Step) => ((p.props.c ?? 1000) * 1e-6) / step.dt
+
 /** The circuit's currents and voltages. `burnt`: parts already burnt out
- *  (they no longer conduct). */
-export function solve(d: Drawing, burnt: Set<string> = new Set()): Solution {
+ *  (they no longer conduct). `step`: a moment of time, for capacitors. */
+export function solve(d: Drawing, burnt: Set<string> = new Set(), step?: Step): Solution {
   const node = new Map<string, number>()
   let nNodes = 1
   const pin = (id: string, p: 0 | 1) => {
@@ -120,7 +150,7 @@ export function solve(d: Drawing, burnt: Set<string> = new Set()): Solution {
   }
   const extra = () => nNodes++
 
-  const leds = d.parts.filter((p) => p.type === 'led' && !burnt.has(p.id))
+  const leds = d.parts.filter((p) => isDiode(p) && !burnt.has(p.id))
   const ledOn = new Map(leds.map((p) => [p.id, false]))
   const inner = new Map<string, number>() // battery / LED inside node
 
@@ -147,17 +177,27 @@ export function solve(d: Drawing, burnt: Set<string> = new Set()): Solution {
           els.push({ kind: 'R', a: k, b: a, r: R_BATTERY })
           break
         }
-        case 'switch': if (p.props.on) R(R_WIRE); break
+        case 'switch':
+        case 'button': if (p.props.on) R(R_WIRE); break
+        case 'motor': if (!burnt.has(p.id)) R(R_MOTOR); break
+        case 'capacitor': {
+          if (!step) break
+          const g = capG(p, step)
+          R(1 / g)
+          els.push({ kind: 'I', into: a, from: b, i: g * (step.vc.get(p.id) ?? 0) })
+          break
+        }
         case 'resistor': R(p.props.r ?? 220); break
         case 'lamp': if (!burnt.has(p.id)) R(R_LAMP); break
         case 'ammeter': R(R_AMMETER); break
         case 'voltmeter': R(R_VOLTMETER); break
-        case 'led': {
+        case 'led':
+        case 'buzzer': {
           if (burnt.has(p.id) || !ledOn.get(p.id)) break
           let k = inner.get(p.id)
           if (k === undefined) { k = extra(); inner.set(p.id, k) }
-          addV(p.id, a, k, LED_COLORS[p.props.color ?? 'red'].vf)
-          els.push({ kind: 'R', a: k, b, r: R_LED_ON })
+          addV(p.id, a, k, vfOf(p))
+          els.push({ kind: 'R', a: k, b, r: ronOf(p) })
           break
         }
       }
@@ -168,7 +208,7 @@ export function solve(d: Drawing, burnt: Set<string> = new Set()): Solution {
     let changed = false
     for (const p of leds) {
       const on = ledOn.get(p.id)!
-      const vf = LED_COLORS[p.props.color ?? 'red'].vf
+      const vf = vfOf(p)
       if (!on && v[pin(p.id, 0)] - v[pin(p.id, 1)] > vf + 1e-6) { ledOn.set(p.id, true); changed = true }
       // a lit LED's source current is its forward current: reversed, it goes dark
       else if (on && result.iv[vIndex.get(p.id)!] < -1e-9) { ledOn.set(p.id, false); changed = true }
@@ -181,6 +221,7 @@ export function solve(d: Drawing, burnt: Set<string> = new Set()): Solution {
   const shorts: string[] = []
   const v = result?.v
   const V = (id: string, p: 0 | 1) => (v ? v[node.get(pinKey([id, p])) ?? 0] : 0)
+  const vMax = Math.max(0, ...d.parts.filter((p) => p.type === 'battery').map((p) => p.props.v ?? 4.5))
   for (const w of d.wires) wires.set(w.id, v ? (V(...w.a) - V(...w.b)) / R_WIRE : 0)
   for (const p of d.parts) {
     const u = V(p.id, 0) - V(p.id, 1)
@@ -195,7 +236,23 @@ export function solve(d: Drawing, burnt: Set<string> = new Set()): Solution {
         if (st.i > I_SHORT) { st.short = true; shorts.push(p.id) }
         break
       }
-      case 'switch': if (p.props.on) thru(R_WIRE); break
+      case 'switch':
+      case 'button': if (p.props.on) thru(R_WIRE); break
+      case 'motor':
+        if (!burnt.has(p.id)) {
+          thru(R_MOTOR)
+          st.glow = Math.abs(u) < U_MOTOR_START ? 0 : Math.min(1, Math.abs(u) / U_MOTOR_FULL)
+          if (st.p > P_MOTOR_BURN) st.over = true
+        }
+        break
+      case 'capacitor':
+        if (step) {
+          st.i = capG(p, step) * (u - (step.vc.get(p.id) ?? 0))
+          st.p = st.i * u
+        }
+        st.glow = vMax ? Math.min(1, Math.abs(u) / vMax) : 0
+        if (u < -U_CAP_REVERSE) st.reverse = true
+        break
       case 'resistor': thru(p.props.r ?? 220); break
       case 'ammeter': thru(R_AMMETER); break
       case 'voltmeter': thru(R_VOLTMETER); break
@@ -206,14 +263,19 @@ export function solve(d: Drawing, burnt: Set<string> = new Set()): Solution {
           if (st.p > P_LAMP_BURN) st.over = true
         }
         break
-      case 'led': {
+      case 'led':
+      case 'buzzer': {
         if (burnt.has(p.id)) break
         if (ledOn.get(p.id) && result) {
           st.i = result.iv[vIndex.get(p.id)!]
           st.p = st.i * u
-          st.glow = Math.min(1, 0.25 + 0.75 * Math.sqrt(st.i / I_LED_FULL))
-          if (st.i > I_LED_BURN) st.over = true
-        } else if (u < -LED_COLORS[p.props.color ?? 'red'].vf) {
+          if (p.type === 'led') {
+            st.glow = st.i < I_LED_SEEN ? 0 : Math.min(1, 0.25 + 0.75 * Math.sqrt(st.i / I_LED_FULL))
+            if (st.i > I_LED_BURN) st.over = true
+          } else {
+            st.glow = st.i < I_BUZZER_MIN ? 0 : Math.min(1, 0.4 + 0.6 * (st.i / I_BUZZER_FULL))
+          }
+        } else if (u < -vfOf(p)) {
           st.reverse = true
         }
         break

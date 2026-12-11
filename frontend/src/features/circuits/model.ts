@@ -1,12 +1,16 @@
 /* Sxema yig'ish — the drawing: parts on a grid and wires between their
    pins. Saved as is (backend circuits/serializers.clean_data checks the same
    shape); the simulation is solve.ts. Every part has two pins, 80 units
-   apart: pin 0 on the left, pin 1 on the right, turned with the part. */
+   apart: pin 0 on the left, pin 1 on the right, turned with the part.
+   2026-12-11, 3rd step: tugma, kondensator, motor, zummer. */
 
-export type PartType = 'battery' | 'switch' | 'resistor' | 'lamp' | 'led' | 'ammeter' | 'voltmeter'
+export type PartType =
+  | 'battery' | 'switch' | 'button' | 'resistor' | 'capacitor' | 'lamp' | 'led' | 'motor' | 'buzzer' | 'ammeter' | 'voltmeter'
 export type Rot = 0 | 90 | 180 | 270
 export type LedColor = 'red' | 'yellow' | 'green' | 'blue' | 'white'
-export type Props = { v?: number; r?: number; on?: boolean; color?: LedColor }
+/** v: a battery's volts; r: ohms; c: a capacitor's µF; on: a switch (a
+ *  button's only while it is held — never saved); color: an LED's */
+export type Props = { v?: number; r?: number; c?: number; on?: boolean; color?: LedColor }
 export type Part = { id: string; type: PartType; x: number; y: number; rot: Rot; props: Props }
 export type PinRef = [string, 0 | 1]
 export type Wire = { id: string; a: PinRef; b: PinRef }
@@ -16,21 +20,31 @@ export type Pt = { x: number; y: number }
 export const GRID = 20
 export const HALF = 40 // centre to pin
 
-export const PART_TYPES: PartType[] = ['battery', 'switch', 'resistor', 'lamp', 'led', 'ammeter', 'voltmeter']
+export const PART_TYPES: PartType[] = [
+  'battery', 'switch', 'button', 'resistor', 'capacitor', 'lamp', 'led', 'motor', 'buzzer', 'ammeter', 'voltmeter',
+]
 
 /** What the palette and the side panel say about each part. */
 export const PART_INFO: Record<PartType, { name: string; hint: string; pins: [string, string] }> = {
   battery: { name: 'Batareya', hint: "Tok manbai. Uzun chiziq — «+» qutb.", pins: ['+', '−'] },
   switch: { name: 'Kalit', hint: 'Zanjirni ulaydi va uzadi. Ishga tushirilganda bosib yoqing.', pins: ['', ''] },
+  button: { name: 'Tugma', hint: "Bosib turganingizda zanjirni ulaydi, qo'yib yuborsangiz uziladi. Ishga tushirilganda ustiga bosib turing.", pins: ['', ''] },
   resistor: { name: 'Rezistor', hint: 'Tokni cheklaydi. Qarshiligi omlarda (Ω).', pins: ['', ''] },
+  capacitor: { name: 'Kondensator', hint: "Zaryad to'playdi: ulanganda asta-sekin zaryadlanadi, keyin o'zi tok beradi. «+» uchi batareyaning «+» tomoniga ulansin.", pins: ['+', '−'] },
   lamp: { name: 'Lampochka', hint: "3,5 V lik lampochka. Tok qancha katta bo'lsa, shuncha yorug' yonadi.", pins: ['', ''] },
   led: { name: 'Svetodiod (LED)', hint: "Faqat bir tomonga tok o'tkazadi: uchburchak uchi «−» tomonga qarasin. Rezistorsiz kuyadi.", pins: ['+', '−'] },
+  motor: { name: 'Motor', hint: "Elektr energiyasini aylanma harakatga aylantiradi. Tok yo'nalishi o'zgarsa, teskari aylanadi. 6 V dan ortig'i uni kuydiradi.", pins: ['', ''] },
+  buzzer: { name: 'Zummer', hint: "Tok o'tganda jiringlaydi. Faqat to'g'ri ulanganda ishlaydi: «+» uchi batareyaning «+» tomoniga.", pins: ['+', '−'] },
   ammeter: { name: 'Ampermetr', hint: "Tok kuchini o'lchaydi. Zanjirga ketma-ket ulanadi.", pins: ['+', '−'] },
   voltmeter: { name: 'Voltmetr', hint: "Kuchlanishni o'lchaydi. Qismga parallel ulanadi.", pins: ['+', '−'] },
 }
 
+/** Parts whose two ends differ: «Teskari ulash» turns them round in place. */
+export const POLAR: PartType[] = ['battery', 'led', 'buzzer', 'capacitor', 'motor', 'ammeter', 'voltmeter']
+
 export const BATTERY_VOLTS = [1.5, 3, 4.5, 6, 9, 12]
 export const RESISTOR_OHMS = [10, 47, 100, 220, 470, 1000, 4700, 10000, 100000]
+export const CAP_UF = [100, 470, 1000, 2200, 4700]
 export const LED_COLORS: Record<LedColor, { name: string; vf: number; glow: string; body: string }> = {
   red: { name: 'Qizil', vf: 1.8, glow: '#ff3b30', body: '#e5484d' },
   yellow: { name: 'Sariq', vf: 2.0, glow: '#ffd60a', body: '#f5b400' },
@@ -44,6 +58,7 @@ export function defaults(type: PartType): Props {
   if (type === 'resistor') return { r: 220 }
   if (type === 'switch') return { on: false }
   if (type === 'led') return { color: 'red' }
+  if (type === 'capacitor') return { c: 1000 }
   return {}
 }
 
@@ -134,6 +149,7 @@ export function sanitize(raw: unknown): Drawing {
     if (type === 'resistor') props.r = Math.min(1e6, Math.max(1, num(pr.r, 220)))
     if (type === 'switch') props.on = pr.on === true
     if (type === 'led') props.color = pr.color && pr.color in LED_COLORS ? pr.color : 'red'
+    if (type === 'capacitor') props.c = Math.min(1e5, Math.max(1, num(pr.c, 1000)))
     const rot = [0, 90, 180, 270].includes(q.rot as number) ? (q.rot as Rot) : 0
     parts.push({ id, type, x: snap(num(q.x, 0)), y: snap(num(q.y, 0)), rot, props })
   }
@@ -194,14 +210,39 @@ export const EXAMPLES: { key: string; title: string; desc: string; data: Drawing
     wires: [W('w1', 'b1', 0, 'r1', 0), W('w2', 'r1', 1, 'a1', 0), W('w3', 'a1', 1, 'b1', 1), W('w4', 'v1', 0, 'r1', 0),
       W('w5', 'v1', 1, 'r1', 1)] },
   },
+  {
+    key: 'zummer', title: 'Tugma va zummer', desc: "Ishga tushiring va tugmani bosib turing — zummer jiringlaydi. Zummerni «Teskari ulash» bilan aylantirib ko'ring.",
+    data: { v: 1, parts: [P('b1', 'battery', 100, 200, 90), P('k1', 'button', 220, 120, 0), P('z1', 'buzzer', 340, 200, 90)],
+      wires: [W('w1', 'b1', 0, 'k1', 0), W('w2', 'k1', 1, 'z1', 0), W('w3', 'z1', 1, 'b1', 1)] },
+  },
+  {
+    key: 'motor', title: 'Motor', desc: "Kalitni yoqing — motor aylanadi. Batareyani «Teskari ulash» bilan aylantirsangiz, motor ham teskari aylanadi.",
+    data: { v: 1, parts: [P('b1', 'battery', 100, 200, 90, { v: 6 }), P('s1', 'switch', 220, 120, 0), P('m1', 'motor', 340, 200, 90),
+      P('a1', 'ammeter', 220, 280, 180)],
+    wires: [W('w1', 'b1', 0, 's1', 0), W('w2', 's1', 1, 'm1', 0), W('w3', 'm1', 1, 'a1', 0), W('w4', 'a1', 1, 'b1', 1)] },
+  },
+  {
+    key: 'kondensator', title: 'Kondensator',
+    desc: "Chapdagi kalitni yoqing: kondensator asta-sekin zaryadlanadi. Keyin uni o'chirib, o'ngdagisini yoqing — LED kondensator hisobiga yonadi va asta so'nadi.",
+    // charging loop on the left, the LED's loop on the right, the capacitor between them
+    data: { v: 1, parts: [P('b1', 'battery', 100, 200, 90, { v: 9 }), P('s1', 'switch', 180, 120, 0), P('r1', 'resistor', 280, 120, 0, { r: 470 }),
+      P('c1', 'capacitor', 340, 200, 90, { c: 4700 }), P('s2', 'switch', 420, 120, 0), P('r2', 'resistor', 500, 200, 90, { r: 220 }),
+      P('d1', 'led', 420, 280, 180)],
+    wires: [W('w1', 'b1', 0, 's1', 0), W('w2', 's1', 1, 'r1', 0), W('w3', 'r1', 1, 'c1', 0), W('w4', 'c1', 0, 's2', 0),
+      W('w5', 's2', 1, 'r2', 0), W('w6', 'r2', 1, 'd1', 0), W('w7', 'd1', 1, 'c1', 1), W('w8', 'c1', 1, 'b1', 1)] },
+  },
 ]
 
 /** "4,5 V", "220 Ω", "4,7 kΩ" — Uzbek decimal comma. */
 export function fmt(n: number, unit: string): string {
   const a = Math.abs(n)
-  if (a < (unit === 'A' ? 1e-6 : 1e-4)) return `0 ${unit}` // leakage, not a reading
-  const [k, pre] = a >= 1e6 ? [1e6, 'M'] : a >= 1e3 && unit === 'Ω' ? [1e3, 'k'] : a > 0 && a < 1 && unit !== 'Ω' ? [1e-3, 'm'] : [1, '']
+  if (a < (unit === 'A' ? 1e-6 : unit === 'C' ? 1e-7 : 1e-4)) return `0 ${unit}` // leakage, not a reading
+  const [k, pre] = a >= 1e6 ? [1e6, 'M'] : a >= 1e3 && unit === 'Ω' ? [1e3, 'k']
+    : a > 0 && a < 1e-3 && unit !== 'Ω' ? [1e-6, 'µ'] : a > 0 && a < 1 && unit !== 'Ω' ? [1e-3, 'm'] : [1, '']
   const v = n / k
   const s = Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2)
   return `${(s.includes('.') ? s.replace(/\.?0+$/, '') : s).replace('.', ',')} ${pre}${unit}`
 }
+
+/** A capacitor's value as written on it: "4700 µF". */
+export const fmtUF = (c: number) => `${String(Math.round(c * 10) / 10).replace('.', ',')} µF`

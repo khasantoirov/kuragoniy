@@ -19,5 +19,7 @@ export const DARK: Pal = {
 /** Seconds for one dash of the current's flow: faster with more current. */
 export function flowSeconds(amps: number): number {
   const mA = Math.abs(amps) * 1000
-  return Math.max(0.35, 2.4 - Math.log10(1 + mA) * 0.8)
+  // in tenths: a capacitor's current changes every frame, and each new
+  // duration restarts the dashes' pace
+  return Math.round(Math.max(0.35, 2.4 - Math.log10(1 + mA) * 0.8) * 10) / 10
 }

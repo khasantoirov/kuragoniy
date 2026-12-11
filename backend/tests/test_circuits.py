@@ -34,6 +34,25 @@ def test_a_teacher_saves_and_edits_their_circuit(as_user, teacher):
     assert [c['id'] for c in api.get('/api/circuits/', HTTP_X_FAN='steam').data] == [cid]
 
 
+def test_the_third_step_parts_are_kept(as_user, teacher):
+    """Tugma, motor, zummer and kondensator (with its µF) save like the rest."""
+    data = {
+        'parts': [
+            {'id': 'b1', 'type': 'battery', 'x': 100, 'y': 200, 'rot': 90, 'props': {'v': 9}},
+            {'id': 'k1', 'type': 'button', 'x': 220, 'y': 120, 'rot': 0, 'props': {}},
+            {'id': 'm1', 'type': 'motor', 'x': 340, 'y': 200, 'rot': 90, 'props': {}},
+            {'id': 'z1', 'type': 'buzzer', 'x': 460, 'y': 200, 'rot': 90, 'props': {}},
+            {'id': 'c1', 'type': 'capacitor', 'x': 580, 'y': 200, 'rot': 270, 'props': {'c': 4700}},
+        ],
+        'wires': [{'id': 'w1', 'a': ['b1', 0], 'b': ['k1', 0]}, {'id': 'w2', 'a': ['k1', 1], 'b': ['m1', 0]}],
+    }
+    r = as_user(teacher).post('/api/circuits/', {'title': 'Motor', 'data': data}, format='json')
+    assert r.status_code == 201, r.data
+    parts = r.data['data']['parts']
+    assert [p['type'] for p in parts] == ['battery', 'button', 'motor', 'buzzer', 'capacitor']
+    assert parts[4]['props'] == {'c': 4700} and parts[4]['rot'] == 270
+
+
 def test_others_see_only_shared_ones_and_cannot_change_them(as_user, teacher, make_user):
     mine = Circuit.objects.create(owner=teacher, title='Shaxsiy', data=LED_DEMO, fan='steam')
     shared = Circuit.objects.create(owner=teacher, title='Ulashilgan', data=LED_DEMO, fan='steam', shared=True)

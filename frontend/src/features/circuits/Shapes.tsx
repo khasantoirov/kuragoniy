@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
-import { bounds, fmt, LED_COLORS, pinPos, polyline, wirePoints, type Drawing, type Part, type Pt } from './model'
+import { bounds, fmt, fmtUF, LED_COLORS, pinPos, polyline, wirePoints, type Drawing, type Part, type Pt } from './model'
 import { flowSeconds, type Pal } from './pal'
 import type { PartState } from './solve'
 
@@ -39,6 +39,62 @@ function Symbol({ p, pal, st, running }: { p: Part; pal: Pal; st?: PartState; ru
           <circle cx={-18} cy={0} r={3.5} fill={pal.ink} />
           <circle cx={18} cy={0} r={3.5} fill={pal.bg} stroke={pal.ink} strokeWidth={2} />
           <line x1={-18} y1={0} x2={on ? 17 : 13} y2={on ? 0 : -17} stroke={running && on ? pal.flow : pal.ink} strokeWidth={SW + 0.5} strokeLinecap="round" />
+        </>
+      )
+    }
+    case 'button': {
+      // a push button: the bar comes down onto both contacts while it is held
+      const on = !!p.props.on
+      const y = on ? -4 : -13
+      return (
+        <>
+          <Leads from={16} pal={pal} />
+          <circle cx={-16} cy={0} r={3.5} fill={pal.ink} />
+          <circle cx={16} cy={0} r={3.5} fill={pal.ink} />
+          <line x1={-21} y1={y} x2={21} y2={y} stroke={running && on ? pal.flow : pal.ink} strokeWidth={SW + 0.5} strokeLinecap="round" />
+          <line x1={0} y1={y} x2={0} y2={y - 11} stroke={pal.ink} strokeWidth={2} />
+          <line x1={-7} y1={y - 11} x2={7} y2={y - 11} stroke={pal.ink} strokeWidth={3} strokeLinecap="round" />
+        </>
+      )
+    }
+    case 'capacitor': {
+      // an electrolytic one: straight «+» plate, curved «−» plate; the gap fills as it charges
+      const g = st?.glow ?? 0
+      return (
+        <>
+          <Leads from={6} pal={pal} />
+          {g > 0.01 && <rect x={-5} y={-15} width={10} height={30} fill={pal.flow} opacity={0.12 + 0.6 * g} />}
+          <line x1={-6} y1={-17} x2={-6} y2={17} stroke={st?.reverse ? pal.warn : pal.ink} strokeWidth={3} />
+          <path d="M10 -17 Q3 0 10 17" fill="none" stroke={st?.reverse ? pal.warn : pal.ink} strokeWidth={3} />
+        </>
+      )
+    }
+    case 'motor': {
+      const g = st?.glow ?? 0
+      const spin = running && g > 0 && !burnt
+      return (
+        <>
+          <Leads from={18} pal={pal} />
+          {spin && (
+            <circle r={24} fill="none" stroke={pal.flow} strokeWidth={3} strokeDasharray="8 7" className="cx-spin"
+              style={{ animationDuration: `${(0.8 / (Math.round(g * 10) / 10 || 0.1)).toFixed(2)}s`, animationDirection: st!.i < 0 ? 'reverse' : 'normal' }} />
+          )}
+          <circle r={18} fill={pal.body} stroke={burnt ? pal.warn : pal.ink} strokeWidth={SW} strokeDasharray={burnt ? '4 3' : undefined} />
+        </>
+      )
+    }
+    case 'buzzer': {
+      const g = st?.glow ?? 0
+      return (
+        <>
+          <Leads from={14} pal={pal} />
+          <path d="M-14 7 V-1 A14 14 0 0 1 14 -1 V7 Z" fill={pal.body} stroke={pal.ink} strokeWidth={SW} strokeLinejoin="round" />
+          {running && g > 0 && (
+            <g className="cx-buzz" stroke={pal.flow} strokeWidth={2.2} fill="none" strokeLinecap="round">
+              <path d="M-9 -21 Q0 -27 9 -21" />
+              <path d="M-15 -28 Q0 -37 15 -28" />
+            </g>
+          )}
         </>
       )
     }
@@ -92,6 +148,7 @@ function Symbol({ p, pal, st, running }: { p: Part; pal: Pal; st?: PartState; ru
 function partLabel(p: Part, st: PartState | undefined, running: boolean): { text: string; strong?: boolean } | null {
   if (p.type === 'battery') return { text: fmt(p.props.v ?? 4.5, 'V') }
   if (p.type === 'resistor') return { text: fmt(p.props.r ?? 220, 'Ω') }
+  if (p.type === 'capacitor') return running && st ? { text: fmt(st.u, 'V'), strong: true } : { text: fmtUF(p.props.c ?? 1000) }
   if (running && st && p.type === 'ammeter') return { text: fmt(st.i, 'A'), strong: true }
   if (running && st && p.type === 'voltmeter') return { text: fmt(st.u, 'V'), strong: true }
   return null
@@ -107,6 +164,9 @@ function Marks({ p, pal }: { p: Part; pal: Pal }) {
   const at = (base: Pt, along: number, side: number) => ({ x: base.x + u.x * along + n.x * side, y: base.y + u.y * along + n.y * side + 4.5 })
   const sign = (q: Pt, text: string) => <text x={q.x} y={q.y} fontSize={13} fontWeight={700} fill={pal.ink2} textAnchor="middle">{text}</text>
   if (p.type === 'battery') return <>{sign(at(a, 22, 13), '+')}{sign(at(b, -22, 13), '−')}</>
+  if (p.type === 'capacitor') return sign(at(a, 26, 14), '+')
+  if (p.type === 'buzzer') return sign(at(a, 14, 12), '+')
+  if (p.type === 'motor') return <text x={p.x} y={p.y + 6} fontSize={17} fontWeight={700} fill={pal.ink} textAnchor="middle">M</text>
   if (p.type === 'ammeter' || p.type === 'voltmeter') {
     return (
       <>
