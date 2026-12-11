@@ -29,7 +29,8 @@ class BadgesView(APIView):
 
 
 class LeaderboardView(APIView):
-    """A month's teacher activity points; ?month=YYYY-MM (default: this one)."""
+    """Teacher activity points: ?period=kun|hafta|oy|yil|umumiy (default oy)
+    and, for a month, ?month=YYYY-MM (default: this one)."""
 
     permission_classes = [IsStaffMember]
 
@@ -37,7 +38,8 @@ class LeaderboardView(APIView):
         user = request.user
         if not (is_teacher(user) or user.is_oversight):
             raise PermissionDenied("Reyting o'qituvchilar uchun.")
-        return Response(leaderboard(request.query_params.get('month'), fan=window(request)))
+        q = request.query_params
+        return Response(leaderboard(q.get('month'), fan=window(request), period=q.get('period')))
 
 
 class StudentBadgesView(APIView):

@@ -82,6 +82,33 @@ def test_monthly_leaderboard(as_user, teacher, make_user, observer):
     assert prev['month'] == month
 
 
+def test_leaderboard_periods(as_user, teacher, make_user):
+    other = make_user('other@x.uz', approved=True)
+    _reports(teacher, 1)
+    old = LessonReport.objects.create(teacher=other, date=timezone.localdate(), topic='Eski', summary='...')
+    LessonReport.objects.filter(pk=old.pk).update(created_at=timezone.now() - timedelta(days=800))
+    week = LessonReport.objects.create(teacher=other, date=timezone.localdate(), topic='Hafta', summary='...')
+    monday = timezone.localdate() - timedelta(days=timezone.localdate().weekday())
+    at_monday = timezone.make_aware(timezone.datetime(monday.year, monday.month, monday.day, 0, 30))
+    LessonReport.objects.filter(pk=week.pk).update(created_at=at_monday)
+
+    def board(period):
+        data = as_user(teacher).get('/api/achievements/leaderboard/', {'period': period}).data
+        return data, {r['user']: r['points'] for r in data['rows']}
+
+    data, pts = board('kun')
+    assert data['period'] == 'kun' and pts.get(teacher.id) == 10
+    assert data['start'] == data['end'] == timezone.localdate().isoformat()
+    data, pts = board('hafta')
+    assert pts[teacher.id] == 10 and pts[other.id] == 10 and data['start'] == monday.isoformat()
+    data, pts = board('umumiy')
+    assert pts[other.id] == 20 and data['start'] is None and data['teachers'] >= 2
+    data, _ = board('yil')
+    assert data['start'].endswith('-09-01') and data['end'].endswith('-08-31')
+    data, _ = board('nimadir')  # unknown → the month
+    assert data['period'] == 'oy' and data['month'] == timezone.localdate().strftime('%Y-%m')
+
+
 def test_sync_all_covers_teachers_and_pupils(teacher, make_user):
     pupil = make_user('pupil@x.uz', role=User.Role.STUDENT, approved=True)
     _reports(teacher, 1)

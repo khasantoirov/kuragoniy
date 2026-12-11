@@ -7,6 +7,7 @@ Each badge has three tiers (bronza, kumush, oltin) at the counts in
 """
 
 from collections import defaultdict
+from datetime import date, timedelta
 
 from django.apps import apps
 from django.db.models import Count, Q
@@ -193,41 +194,74 @@ def month_bounds(month: str | None):
     return start, end, f'{y}-{m:02d}'
 
 
-def leaderboard(month: str | None, fan: str | None = None) -> dict:
-    """Points each teacher earned in the month — for doing things, not for
-    how good anyone judged them (only an "a'lo" lesson adds a bonus).
-    `fan`: the window's teachers only (common/subjects.window_people)."""
+PERIODS = ('kun', 'hafta', 'oy', 'yil', 'umumiy')
+
+
+def period_bounds(period: str | None, month: str | None = None):
+    """(start, end, label) of a ranking period: today, this week (from
+    Monday), a month (`month`, default this one), this school year
+    (1 September – 31 August) or all time (no bounds)."""
+    today = timezone.localdate()
+
+    def day(d):
+        return timezone.make_aware(timezone.datetime(d.year, d.month, d.day))
+
+    if period == 'kun':
+        return day(today), day(today + timedelta(days=1)), today.isoformat()
+    if period == 'hafta':
+        monday = today - timedelta(days=today.weekday())
+        return day(monday), day(monday + timedelta(days=7)), monday.isoformat()
+    if period == 'yil':
+        y = today.year if today.month >= 9 else today.year - 1
+        return day(date(y, 9, 1)), day(date(y + 1, 9, 1)), f'{y}-{y + 1}'
+    if period == 'umumiy':
+        return None, None, 'umumiy'
+    return month_bounds(month)
+
+
+def leaderboard(month: str | None, fan: str | None = None, period: str | None = None) -> dict:
+    """Points each teacher earned in the period (default: the month) — for
+    doing things, not for how good anyone judged them (only an "a'lo"
+    lesson adds a bonus). `fan`: the window's teachers only
+    (common/subjects.window_people)."""
     from common.subjects import window_people
     from accounts.models import User
     from journal.models import ClassDay
     from learning.models import Assignment, Attempt, LessonReport
     from learning.readiness import PASS_PERCENT
 
-    start, end, label = month_bounds(month)
+    period = period if period in PERIODS else 'oy'
+    start, end, label = period_bounds(period, month)
     teachers = list(window_people(User.objects.filter(is_active=True).exclude(
         role__in=[User.Role.STUDENT, User.Role.KUZATUVCHI, User.Role.MAKTAB]), fan))
     ids = [t.id for t in teachers]
-    in_month = {'created_at__gte': start, 'created_at__lt': end}
+
+    def within(field, dates=False):
+        """The period as a filter on `field` (nothing for all time)."""
+        if start is None:
+            return {}
+        return {f'{field}__gte': start.date() if dates else start, f'{field}__lt': end.date() if dates else end}
+
     parts = {
-        'hisobot': _counts(LessonReport.objects.filter(teacher_id__in=ids, **in_month), 'teacher'),
-        'alo_dars': _counts(LessonReport.objects.filter(teacher_id__in=ids, rating=5, reviewed_at__gte=start,
-                                                        reviewed_at__lt=end), 'teacher'),
+        'hisobot': _counts(LessonReport.objects.filter(teacher_id__in=ids, **within('created_at')), 'teacher'),
+        'alo_dars': _counts(LessonReport.objects.filter(teacher_id__in=ids, rating=5, reviewed_at__isnull=False,
+                                                        **within('reviewed_at')), 'teacher'),
         'tayyor': _distinct_counts(Attempt.objects.filter(
             user_id__in=ids, kind=Attempt.Kind.READINESS, percent__gte=PASS_PERCENT, lesson__isnull=False,
-            submitted_at__gte=start, submitted_at__lt=end), 'user', 'lesson'),
-        'vazifa': _counts(Assignment.objects.filter(teacher_id__in=ids, is_published=True, **in_month), 'teacher'),
-        'jurnal': _counts(ClassDay.objects.filter(journal_class__teacher_id__in=ids, date__gte=start.date(),
-                                                  date__lt=end.date()), 'journal_class__teacher'),
+            submitted_at__isnull=False, **within('submitted_at')), 'user', 'lesson'),
+        'vazifa': _counts(Assignment.objects.filter(teacher_id__in=ids, is_published=True, **within('created_at')), 'teacher'),
+        'jurnal': _counts(ClassDay.objects.filter(journal_class__teacher_id__in=ids, **within('date', dates=True)),
+                          'journal_class__teacher'),
         'malaka': {}, 'modul': {}, 'mehmon': {},
     }
     if (Certificate := _model('training.Certificate')) is not None:
-        parts['malaka'] = _counts(Certificate.objects.filter(user_id__in=ids, issued_at__gte=start, issued_at__lt=end), 'user')
+        parts['malaka'] = _counts(Certificate.objects.filter(user_id__in=ids, **within('issued_at')), 'user')
     if (TrainingAttempt := _model('training.TrainingAttempt')) is not None:
         parts['modul'] = _distinct_counts(TrainingAttempt.objects.filter(
-            user_id__in=ids, submitted_at__gte=start, submitted_at__lt=end, percent__gte=70), 'user', 'module')
+            user_id__in=ids, submitted_at__isnull=False, percent__gte=70, **within('submitted_at')), 'user', 'module')
     if (GuestRequest := _model('staffroom.GuestRequest')) is not None:
-        parts['mehmon'] = _counts(GuestRequest.objects.filter(guest_id__in=ids, status='otkazildi', handled_at__gte=start,
-                                                              handled_at__lt=end), 'guest')
+        parts['mehmon'] = _counts(GuestRequest.objects.filter(guest_id__in=ids, status='otkazildi',
+                                                              **within('handled_at')), 'guest')
     rows = []
     for t in teachers:
         counts = {k: parts[k].get(t.id, 0) for k in POINTS}
@@ -238,4 +272,9 @@ def leaderboard(month: str | None, fan: str | None = None) -> dict:
     rows.sort(key=lambda r: (-r['points'], r['name']))
     for i, r in enumerate(rows, start=1):
         r['rank'] = i
-    return {'month': label, 'rows': rows, 'points': POINTS}
+    return {
+        'period': period, 'month': label if period == 'oy' else None, 'label': label,
+        'start': start.date().isoformat() if start else None,
+        'end': (end.date() - timedelta(days=1)).isoformat() if end else None,
+        'teachers': len(teachers), 'rows': rows, 'points': POINTS,
+    }
