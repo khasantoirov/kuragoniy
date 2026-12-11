@@ -29,6 +29,8 @@ export function LabHub() {
       count: `${videos.length} ${t('ta video')}`, to: '/library', cta: "Videolarni ko'rish", show: on('library') },
     { ic: 'download', title: 'Yuklab olish uchun materiallar', sub: "Qo'llanmalar, dars ishlanmalari va kitoblar — PDF ko'rinishida.",
       count: `${materials.length} ${t('ta material')}`, to: '/library', cta: 'Kutubxonaga o\'tish', show: on('library') },
+    { ic: 'plug', title: "Sxema yig'ish", sub: "Elektr zanjirini o'zingiz yig'ing: batareya, LED, lampochka, rezistor, ampermetr va voltmetr — va ishga tushirib ko'ring.",
+      count: t('Yangi'), to: '/lab/sxema', cta: 'Maydonni ochish', show: true },
   ]
 
   return (

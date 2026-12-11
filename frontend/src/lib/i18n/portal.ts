@@ -1549,6 +1549,10 @@ const ru: Record<string, string> = {
   "Mavzuni olib tashlash": "Убрать тему",
   "Tayyor mavzular": "Готовые темы",
   "Shu mavzudagi materiallar": "Материалы по этой теме",
+  // Sxema yig'ish (2026-12-11)
+  "Sxema yig'ish": "Сборка схем",
+  "Elektr zanjirini o'zingiz yig'ing: batareya, LED, lampochka, rezistor, ampermetr va voltmetr — va ishga tushirib ko'ring.": "Соберите электрическую цепь сами: батарея, светодиод, лампочка, резистор, амперметр и вольтметр — и запустите её.",
+  "Maydonni ochish": "Открыть поле",
   "Bu dars hali ochilmagan — ma'muriyat chorakni ochgach ko'rinadi": "Этот урок ещё не открыт — он появится, когда администрация откроет четверть",
   "Maqsadimiz": "Наша цель",
   "Biz bilan bog'laning": "Свяжитесь с нами",
@@ -3098,6 +3102,10 @@ const en: Record<string, string> = {
   "Mavzuni olib tashlash": "Remove topic",
   "Tayyor mavzular": "Ready topics",
   "Shu mavzudagi materiallar": "Materials on this topic",
+  // Sxema yig'ish (2026-12-11)
+  "Sxema yig'ish": "Circuit builder",
+  "Elektr zanjirini o'zingiz yig'ing: batareya, LED, lampochka, rezistor, ampermetr va voltmetr — va ishga tushirib ko'ring.": "Build an electric circuit yourself — battery, LED, bulb, resistor, ammeter and voltmeter — and run it.",
+  "Maydonni ochish": "Open the board",
   "Bu dars hali ochilmagan — ma'muriyat chorakni ochgach ko'rinadi": "This lesson isn't open yet — it appears once the administration opens the quarter",
   "Maqsadimiz": "Our goal",
   "Biz bilan bog'laning": "Contact us",

@@ -30,6 +30,10 @@
 .labtop__t { font-size: 22px; margin: 0; }
 .labtop__s { margin: 4px 0 0; color: var(--ink-3); font-size: 14px; max-width: 62ch; }
 .labtop__q { flex: 0 1 340px; margin: 0; }
+.labtop__r { display: flex; align-items: center; gap: 8px; flex: 0 1 520px; }
+.labtop__r .labtop__q { flex: 1 1 260px; }
+.labtop__cx { display: inline-flex; align-items: center; gap: 7px; flex: none; height: 40px; font-weight: 600; white-space: nowrap; }
+.labtop__cx svg { width: 17px; height: 17px; color: var(--pick); }
 .labroom-wrap {
   border-radius: 18px; overflow: hidden; border: 1px solid var(--rule);
   box-shadow: 0 18px 40px rgba(15, 23, 42, .14); background: var(--lab-wall);
@@ -201,6 +205,7 @@ text.labroom__chalk--small { font-size: 16px; }
 @media (max-width: 560px) {
   .labroom-wrap { border-radius: 12px; margin: 0 -4px; }
   .labtop__q { flex-basis: 100%; }
+  .labtop__r { flex-basis: 100%; }
   .labtool { width: 76px; }
   .labbhead__t { font-size: 20px; }
   .labbhead__s { margin-left: 0; }

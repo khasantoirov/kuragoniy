@@ -80,10 +80,13 @@ function RoomView({ q, setQ }: { q: string; setQ: (v: string) => void }) {
           <h2 className="labtop__t">{t('Virtual fizika laboratoriyasi')}</h2>
           <p className="labtop__s">{t('Stolni yoki jihozlar shkafini tanlang: tajribalarni jonli kuzating, sozlang va o‘lchang.')}</p>
         </div>
-        <label className="search labtop__q">
-          <span className="search__ic" aria-hidden="true">{IC.search}</span>
-          <input className="search__input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Tajriba yoki jihoz qidirish…')} autoComplete="off" />
-        </label>
+        <div className="labtop__r">
+          <label className="search labtop__q">
+            <span className="search__ic" aria-hidden="true">{IC.search}</span>
+            <input className="search__input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Tajriba yoki jihoz qidirish…')} autoComplete="off" />
+          </label>
+          <Link to="/lab/sxema" className="btn labtop__cx">{IC.plug} {t("Sxema yig'ish")}</Link>
+        </div>
       </div>
 
       {term ? (

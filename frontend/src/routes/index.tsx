@@ -40,6 +40,9 @@ const LandingPage = lazy(() => import('@/features/landing/LandingPage').then((m)
 // /lab in both windows: the hub, and in Fizika the virtual lab under it
 const LabEntry = lazy(() => import('@/features/lab/LabEntry').then((m) => ({ default: m.LabEntry })))
 const LabSimDetail = lazy(() => import('@/features/lab/LabSimDetail').then((m) => ({ default: m.LabSimDetail })))
+// Sxema yig'ish — the circuit sandbox, both windows, its own chunk
+const CircuitsPage = lazy(() => import('@/features/circuits/CircuitsPage').then((m) => ({ default: m.CircuitsPage })))
+const CircuitEditorPage = lazy(() => import('@/features/circuits/CircuitEditor').then((m) => ({ default: m.CircuitEditorPage })))
 const GuidePage = lazy(() => import('@/features/guide/GuidePage').then((m) => ({ default: m.GuidePage })))
 const page = (el: React.ReactNode) => <Suspense fallback={<Skeleton lines={5} />}>{el}</Suspense>
 const settings = (el: React.ReactNode) => page(<><SettingsTabs />{el}</>)
@@ -64,6 +67,8 @@ const mainRoutes: RouteObject[] = [
       { path: '/library', element: <RequireModule keys={['library']}>{page(<LibraryPage />)}</RequireModule> },
       { path: '/library/:id/read', element: <RequireModule keys={['library']}>{page(<BookReaderPage />)}</RequireModule> },
       { path: '/lab', element: <RequireModule keys={['lab']}>{page(<LabEntry />)}</RequireModule> },
+      { path: '/lab/sxema', element: <RequireModule keys={['lab']}>{page(<CircuitsPage />)}</RequireModule> },
+      { path: '/lab/sxema/:id', element: <RequireModule keys={['lab']}>{page(<CircuitEditorPage />)}</RequireModule> },
       { path: '/lab/:simId', element: <RequireFan fan="fizika"><RequireModule keys={['lab']}>{page(<LabSimDetail />)}</RequireModule></RequireFan> },
       {
         // Boshqaruv is the panel at admin.kuragoniy.uz (lib/adminHost.ts) —
