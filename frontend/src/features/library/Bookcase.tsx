@@ -156,11 +156,13 @@ function planCases(shelves: { kind: LibraryKind; items: LibraryItem[] }[], fit: 
  * bottom of the screen — empty planks fill what's left — and when it's
  * full the next case ("2-javon") starts below. Picking a volume opens its
  * card with the actions. */
-export function Bookcase({ items, admin, onEdit, onDelete }: {
+export function Bookcase({ items, admin, onEdit, onDelete, onTag }: {
   items: LibraryItem[]
   admin: boolean
   onEdit: (item: LibraryItem) => void
   onDelete: (item: LibraryItem) => void
+  /** a topic picked on a book's card: show that topic's materials */
+  onTag?: (tag: string) => void
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState<LibraryItem | null>(null)
@@ -216,18 +218,20 @@ export function Bookcase({ items, admin, onEdit, onDelete }: {
       </div>
       {open && (
         <BookCard item={open} admin={admin} onClose={() => setOpen(null)}
-          onEdit={() => { setOpen(null); onEdit(open) }} onDelete={() => { setOpen(null); onDelete(open) }} />
+          onEdit={() => { setOpen(null); onEdit(open) }} onDelete={() => { setOpen(null); onDelete(open) }}
+          onTag={onTag && ((g) => { setOpen(null); onTag(g) })} />
       )}
     </>
   )
 }
 
-function BookCard({ item, admin, onClose, onEdit, onDelete }: {
+function BookCard({ item, admin, onClose, onEdit, onDelete, onTag }: {
   item: LibraryItem
   admin: boolean
   onClose: () => void
   onEdit: () => void
   onDelete: () => void
+  onTag?: (tag: string) => void
 }) {
   const { t } = useTranslation()
   const { lang } = useUIStore()
@@ -260,6 +264,13 @@ function BookCard({ item, admin, onClose, onEdit, onDelete }: {
           <dt>{t('Turi')}</dt><dd>{t(KIND_LABELS[item.kind])}</dd>
           {item.grade ? <><dt>{t('Sinf')}</dt><dd>{libraryGradeLabel(item.grade, lang)}</dd></> : null}
           {item.lang && <><dt>{t('Til')}</dt><dd>{t(LANG_LABELS[item.lang])}</dd></>}
+          {item.tags?.length ? (
+            <><dt>{t('Mavzular')}</dt><dd className="vcard__tags">
+              {item.tags.map((g) => onTag
+                ? <button key={g} type="button" className="libtag" onClick={() => onTag(g)} title={t('Shu mavzudagi materiallar')}>{g}</button>
+                : <span key={g} className="libtag">{g}</span>)}
+            </dd></>
+          ) : null}
           {item.opens ? <><dt>{t('Ochilgan')}</dt><dd>{item.opens} {t('marta')}</dd></> : null}
           {ext && <><dt>{t('Format')}</dt><dd>{ext}</dd></>}
           {size && <><dt>{t('Hajmi')}</dt><dd>{size}</dd></>}

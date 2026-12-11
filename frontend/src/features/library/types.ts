@@ -19,6 +19,8 @@ export interface LibraryItem {
   section?: '' | GuideSection
   /** opened, read or downloaded — once per person a day */
   opens?: number
+  /** Mavzular: short topic tags behind Kutubxona's topic chips */
+  tags?: string[]
   updated_at: string
 }
 
@@ -49,3 +51,25 @@ export const KIND_ICONS: Record<LibraryKind, string> = {
 }
 
 export const KINDS: LibraryKind[] = ['kitob', 'qollanma', 'video', 'havola']
+
+/** Mavzular: at most this many per material (backend TAGS_MAX). */
+export const TAGS_MAX = 8
+export const TAG_MAX_LEN = 32
+
+/** Ready topics offered in the editor, by fan ('' = a book for both). */
+export const TOPIC_SUGGESTIONS: Record<'fizika' | 'steam', string[]> = {
+  fizika: ['Mexanika', 'Issiqlik', 'Elektr', 'Magnetizm', 'Optika', "Tebranish va to'lqinlar", 'Atom fizikasi', 'Astronomiya',
+    'Laboratoriya ishlari', 'Masalalar'],
+  steam: ['Robototexnika', 'Elektronika', 'Arduino', 'Dasturlash', '3D modellash', 'Muhandislik', 'Loyihalar', 'Matematika'],
+}
+
+/** Tag names compare without case: "optika" and "Optika" are one topic. */
+export const tagKey = (tag: string) => tag.trim().toLocaleLowerCase()
+
+/** `tags` with `raw` added: tidied, and only if it is new and there is
+ * room (the backend cleans the same way, LibraryItemSerializer). */
+export function withTag(tags: string[], raw: string): string[] {
+  const tag = raw.replace(/\s+/g, ' ').replace(/^[\s,#]+|[\s,#]+$/g, '').slice(0, TAG_MAX_LEN).trim()
+  if (!tag || tags.length >= TAGS_MAX || tags.some((x) => tagKey(x) === tagKey(tag))) return tags
+  return [...tags, tag]
+}

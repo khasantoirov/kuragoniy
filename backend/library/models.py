@@ -43,6 +43,9 @@ class LibraryItem(models.Model):
     # how many times it was opened, read or downloaded — once per person a
     # day (LibraryItemViewSet.opened); "Eng ko'p ochilganlar"
     opens = models.PositiveIntegerField(default=0)
+    # Mavzular: short topic tags ("Mexanika", "Elektr") behind Kutubxona's
+    # topic chips — a list of strings, cleaned by LibraryItemSerializer
+    tags = models.JSONField(default=list, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

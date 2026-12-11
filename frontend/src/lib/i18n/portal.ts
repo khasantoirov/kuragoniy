@@ -1544,6 +1544,11 @@ const ru: Record<string, string> = {
   "Bu yerda hozircha nishon yo'q.": "Здесь пока нет значков.",
   "soatVaqt": "ч",
   "soniyaQisqa": "с",
+  // Kutubxona mavzulari (2026-12-11)
+  "Mavzu yozing va Enter bosing": "Введите тему и нажмите Enter",
+  "Mavzuni olib tashlash": "Убрать тему",
+  "Tayyor mavzular": "Готовые темы",
+  "Shu mavzudagi materiallar": "Материалы по этой теме",
   "Bu dars hali ochilmagan — ma'muriyat chorakni ochgach ko'rinadi": "Этот урок ещё не открыт — он появится, когда администрация откроет четверть",
   "Maqsadimiz": "Наша цель",
   "Biz bilan bog'laning": "Свяжитесь с нами",
@@ -3088,6 +3093,11 @@ const en: Record<string, string> = {
   "Bu yerda hozircha nishon yo'q.": "No badges here yet.",
   "soatVaqt": "h",
   "soniyaQisqa": "s",
+  // Kutubxona mavzulari (2026-12-11)
+  "Mavzu yozing va Enter bosing": "Type a topic and press Enter",
+  "Mavzuni olib tashlash": "Remove topic",
+  "Tayyor mavzular": "Ready topics",
+  "Shu mavzudagi materiallar": "Materials on this topic",
   "Bu dars hali ochilmagan — ma'muriyat chorakni ochgach ko'rinadi": "This lesson isn't open yet — it appears once the administration opens the quarter",
   "Maqsadimiz": "Our goal",
   "Biz bilan bog'laning": "Contact us",

@@ -16,10 +16,10 @@ LIBRARY_FILE_MAX_MB = 150
 COVER_EXTENSIONS = ('.jpg', '.jpeg', '.png', '.webp')
 COVER_MAX_MB = 5
 
-LIBRARY_AUDIT_FIELDS = ['title', 'url', 'kind', 'grade', 'subject', 'note']
+LIBRARY_AUDIT_FIELDS = ['title', 'url', 'kind', 'grade', 'subject', 'note', 'tags']
 LIBRARY_AUDIT_LABELS = {
     'title': 'Nomi', 'url': 'Havola', 'kind': 'Turi', 'grade': 'Sinf', 'subject': 'Fan', 'note': 'Izoh',
-    'lang': 'Til', 'section': "Qo'llanma bo'limi",
+    'lang': 'Til', 'section': "Qo'llanma bo'limi", 'tags': 'Mavzular',
 }
 
 
@@ -66,10 +66,10 @@ class LibraryItemViewSet(viewsets.ModelViewSet):
         extra = {'subject': fan} if fan and not serializer.validated_data.get('subject') else {}
         item = serializer.save(**extra)
         lines = [f"Kutubxonaga qo'shdi: «{item.title}»"]
-        for f in ('kind', 'grade', 'url', 'note'):
+        for f in ('kind', 'grade', 'url', 'note', 'tags'):
             v = getattr(item, f)
             if v:
-                lines.append(f"• {LIBRARY_AUDIT_LABELS[f]}: {v}")
+                lines.append(f"• {LIBRARY_AUDIT_LABELS[f]}: {', '.join(v) if isinstance(v, list) else v}")
         notify_admin_action(self.request.user, '\n'.join(lines))
 
     def perform_update(self, serializer):

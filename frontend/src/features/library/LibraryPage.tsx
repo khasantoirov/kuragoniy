@@ -1,5 +1,5 @@
 import { isAxiosError } from 'axios'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useConfirm } from '@/components/ConfirmProvider'
@@ -21,9 +21,10 @@ import { Bookcase } from './Bookcase'
 import { fileToDataUrl, mediaSrc, shrinkImage } from './cover'
 import { CoverField } from './CoverField'
 import { pdfSource } from './reader/source'
+import { TagField } from './TagField'
 import {
   KIND_ICONS, KIND_LABELS, KINDS, LANG_LABELS, type GuideSection, type LibraryItem, type LibraryKind, type LibraryLang,
-  SECTION_LABELS, UPLOADABLE_KINDS,
+  SECTION_LABELS, tagKey, TOPIC_SUGGESTIONS, UPLOADABLE_KINDS, withTag,
 } from './types'
 import './library-extra.css'
 
@@ -41,14 +42,33 @@ function libraryGradeLabel(n: number, lang: Lang) {
 
 function emptyItem(): Partial<LibraryItem> {
   // a new book belongs to the fan window it is added in
-  return { title: '', url: '', kind: 'havola', grade: null, subject: useUIStore.getState().subject, note: '' }
+  return { title: '', url: '', kind: 'havola', grade: null, subject: useUIStore.getState().subject, note: '', tags: [] }
 }
 
-function LibraryEditor({ item, onClose }: { item: LibraryItem | null; onClose: () => void }) {
+type TopicCount = { key: string; name: string; n: number }
+
+/** Every topic in the library with how many materials carry it, most used
+ * first (the first spelling met is the one shown). */
+function topicCounts(items: LibraryItem[]): TopicCount[] {
+  const by = new Map<string, TopicCount>()
+  for (const x of items) {
+    for (const tag of new Set((x.tags ?? []).map((g) => g.trim()).filter(Boolean))) {
+      const key = tagKey(tag)
+      const cur = by.get(key)
+      if (cur) cur.n += 1
+      else by.set(key, { key, name: tag, n: 1 })
+    }
+  }
+  return [...by.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name))
+}
+
+function LibraryEditor({ item, known = [], onClose }: { item: LibraryItem | null; known?: string[]; onClose: () => void }) {
   const { t } = useTranslation()
   const { lang } = useUIStore()
   const [draft, setDraft] = useState<Partial<LibraryItem>>(item ?? emptyItem())
   const [fileMode, setFileMode] = useState<'url' | 'file'>(item?.file ? 'file' : 'url')
+  // a topic typed but not yet added (Enter) — Saqlash still takes it
+  const [tagText, setTagText] = useState('')
   const [pendingFile, setPendingFile] = useState<File | null>(null)
   const save = useSaveLibraryItem()
   const del = useDeleteLibraryItem()
@@ -116,7 +136,7 @@ function LibraryEditor({ item, onClose }: { item: LibraryItem | null; onClose: (
       url = ''
     }
 
-    const payload = { ...draft, id: item?.id, title, url, note: (draft.note ?? '').trim() }
+    const payload = { ...draft, id: item?.id, title, url, note: (draft.note ?? '').trim(), tags: withTag(draft.tags ?? [], tagText) }
     try {
       const saved = await save.mutateAsync(payload)
       if (effectiveMode === 'file' && pendingFile) {
@@ -212,6 +232,17 @@ function LibraryEditor({ item, onClose }: { item: LibraryItem | null; onClose: (
         </select>
       </label>
 
+      <TagField
+        value={draft.tags ?? []}
+        onChange={(tags) => setDraft({ ...draft, tags })}
+        text={tagText}
+        onText={setTagText}
+        suggest={[...new Map([
+          ...known,
+          ...(draft.subject ? TOPIC_SUGGESTIONS[draft.subject] : [...TOPIC_SUGGESTIONS.fizika, ...TOPIC_SUGGESTIONS.steam]),
+        ].map((x) => [tagKey(x), x])).values()]}
+      />
+
       <div className="field">
         <span className="field__label">{canUpload ? t("Havola yoki fayl") : t('Havola')}</span>
         {canUpload ? (
@@ -292,6 +323,9 @@ export function LibraryPage() {
   const [fGrade, setFGrade] = useState<number | ''>('')
   const [fKind, setFKind] = useState<LibraryKind | ''>('')
   const [fLang, setFLang] = useState<LibraryLang | ''>('')
+  // Mavzu chips (after uchqun.app's topic chips, 2026-12-11): a tag key
+  const [fTag, setFTag] = useState('')
+  const topicsRow = useRef<HTMLDivElement>(null)
   const { lang: uiLang } = useUIStore()
   const del = useDeleteLibraryItem()
   const save = useSaveLibraryItem()
@@ -317,6 +351,14 @@ export function LibraryPage() {
     }
   }
 
+  // On a phone the topics are one row that scrolls sideways: bring the
+  // chosen one into it (offsetLeft, not getBoundingClientRect — body zoom).
+  useEffect(() => {
+    const row = topicsRow.current
+    const on = row?.querySelector<HTMLElement>('.chip.is-on')
+    if (row && on && row.scrollWidth > row.clientWidth) row.scrollTo({ left: Math.max(0, on.offsetLeft - 24), behavior: 'smooth' })
+  }, [fTag])
+
   if (isLoading) return <Skeleton lines={3} />
 
   if (!data?.length) {
@@ -333,7 +375,12 @@ export function LibraryPage() {
   }
 
   const term = q.trim().toLowerCase()
-  const rows = data.filter((x) => (!term || x.title.toLowerCase().includes(term) || (x.note ?? '').toLowerCase().includes(term))
+  const topics = topicCounts(data)
+  // a topic edited away while chosen stops filtering
+  const tag = topics.some((x) => x.key === fTag) ? fTag : ''
+  const rows = data.filter((x) => (!term || x.title.toLowerCase().includes(term) || (x.note ?? '').toLowerCase().includes(term)
+      || (x.tags ?? []).some((g) => g.toLowerCase().includes(term)))
+    && (!tag || (x.tags ?? []).some((g) => tagKey(g) === tag))
     && (fGrade === '' || x.grade === fGrade)
     && (!fKind || x.kind === fKind)
     && (!fLang || (x.lang ?? 'uz') === fLang))
@@ -369,9 +416,23 @@ export function LibraryPage() {
           </select>
         )}
       </div>
+      {topics.length > 0 && (
+        <div ref={topicsRow} className="libtopics" role="group" aria-label={t('Mavzular')}>
+          <button type="button" className={`chip ${tag ? '' : 'is-on'}`} aria-pressed={!tag} onClick={() => setFTag('')}>
+            {t('Hammasi')} <span className="chip__n">{data.length}</span>
+          </button>
+          {topics.map((x) => (
+            <button key={x.key} type="button" className={`chip ${tag === x.key ? 'is-on' : ''}`} aria-pressed={tag === x.key}
+              onClick={() => setFTag(tag === x.key ? '' : x.key)}>
+              {x.name} <span className="chip__n">{x.n}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {rows.length ? (
-        <Bookcase items={rows} admin={admin} onEdit={setEditing} onDelete={onDelete} />
+        <Bookcase items={rows} admin={admin} onEdit={setEditing} onDelete={onDelete}
+          onTag={(g) => { setFTag(tagKey(g)); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
       ) : (
         <p className="prose">{t('Hech narsa topilmadi')}.</p>
       )}
@@ -395,7 +456,7 @@ export function LibraryPage() {
         </section>
       </div>
 
-      {editing && <LibraryEditor item={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
+      {editing && <LibraryEditor item={editing === 'new' ? null : editing} known={topics.map((x) => x.name)} onClose={() => setEditing(null)} />}
     </div>
   )
 }
